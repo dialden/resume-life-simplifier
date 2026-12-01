@@ -135,7 +135,8 @@ public sealed class CommitStage
                 "--filter", "(Category=Acceptance&ExternalSystems!=Real)|(Category=Smoke&ExternalSystems=Stubbed)",
                 "--results-directory", results,
                 "--logger", "console;verbosity=detailed",
-                "--logger", "trx;LogFileName=commit.trx"
+                "--logger", "trx;LogFileName=commit.trx",
+                "--", "xUnit.MaxParallelThreads=1"
             ],
             new Dictionary<string, string> { ["RLS_TEST_Hosting__Mode"] = "InProcess" });
 
