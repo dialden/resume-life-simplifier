@@ -35,6 +35,13 @@ public sealed class ThenApplication<TResponse, TVerification>
         return this;
     }
 
+    public ThenApplication<TResponse, TVerification> EventuallyQualifiesWithEducationEvidenceFrom(string qualification)
+    {
+        _checks.Add((submission, application) =>
+            submission.EventuallyQualifiesWithEducationEvidenceFrom(application, qualification));
+        return this;
+    }
+
     public ThenApplication<TResponse, TVerification> EventuallyIsInReviewGroup(string group)
     {
         _checks.Add((submission, application) => submission.EventuallyIsInReviewGroup(application, group));

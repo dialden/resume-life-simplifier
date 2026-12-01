@@ -240,7 +240,23 @@ concurrency cap, allowing methods and theory rows in the same class to overlap
 without sharing application hosts, databases, browser state, or stub mappings.
 Scheduling is configured in
 [xunit.runner.json](src/tests/DialDen.RLS.Tests/xunit.runner.json).
-Real-system coverage currently consists of the existing smoke scenarios.
+Real-system coverage includes smoke scenarios and an education comparison
+acceptance scenario. Run the latter separately with
+`dotnet test src/tests/DialDen.RLS.Tests/DialDen.RLS.Tests.csproj --filter "FullyQualifiedName~RealOllamaComparisonTests"`.
+It uses the configured real Ollama endpoint and model for both résumé extraction
+and education comparison, with synthetic résumé data. It publishes only to the
+application's public listing, not to an external job site. Ollama must be
+reachable with the configured model available; inference can take several
+minutes and results may vary by model. The regular commit gate excludes these
+real-system acceptance scenarios.
+
+Named synthetic résumés live in `src/tests/DialDen.RLS.Tests/SampleResumes/Pdf`
+and `src/tests/DialDen.RLS.Tests/SampleResumes/Docx`. Use
+`.WithResume("computer-science-graduate.pdf")` or
+`.WithResume("computer-science-graduate.docx")` on an application scenario;
+the filename extension selects the fixture folder. PDF and DOCX fixtures are
+independent files; update both when their scenarios require matching content.
+Keep these files free of real personal information.
 Externally hosted environments are not supported by the harness yet.
 
 #### Run Playwright tests with the browser inspector

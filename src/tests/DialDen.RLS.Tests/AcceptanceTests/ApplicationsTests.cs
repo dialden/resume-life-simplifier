@@ -6,6 +6,19 @@ public class ApplicationsTests(TestHarness harness)
 {
     [Trait("Category", "Acceptance")]
     [Theory, CombinatorialData]
+    public async Task CandidatesCanSubmitNamedResumes(
+        Channel channel,
+        [CombinatorialValues("computer-science-graduate.pdf", "computer-science-graduate.docx")] string resume)
+    {
+        await harness.For(ExternalSystems.Stubbed).Through(channel)
+            .Given().Posting().PublishedTo()
+            .When().ApplyToPosting().WithResume(resume)
+            .Then().ShouldSucceed()
+                .And().ApplicationForPosting("posting").HasSubmittedResume();
+    }
+
+    [Trait("Category", "Acceptance")]
+    [Theory, CombinatorialData]
     public async Task CandidatesWithoutAnEducationRequirementQualifyAfterExtraction(Channel channel)
     {
         await harness.For(ExternalSystems.Stubbed).Through(channel)

@@ -12,6 +12,28 @@ public sealed class ApplicationSubmissionVerification(
 {
     public Task EventuallyQualifies(ApplicationResponse application) => EventuallyIsInReviewGroup(application, "Qualified");
 
+    public async Task EventuallyQualifiesWithEducationEvidenceFrom(ApplicationResponse application, string qualification)
+    {
+        var elapsed = Stopwatch.StartNew();
+        var timeout = TimeSpan.FromMinutes(12);
+        while (true)
+        {
+            var result = await driver.ListApplications(postingId);
+            result.IsSuccess.ShouldBeTrue(result.IsFailure ? result.Error.ToString() : null);
+            var current = result.Value.Single(item => item.Id == application.Id);
+            if (current.ReviewGroup is "Qualified" or "Verify" or "Disqualified" or "ComparisonFailed"
+                || current.ExtractionStatus == "Failed" || elapsed.Elapsed >= timeout)
+            {
+                current.ReviewGroup.ShouldBe("Qualified");
+                var evidence = current.EducationAssessment.ShouldNotBeNull().Evidence;
+                evidence.ShouldNotBeNullOrWhiteSpace();
+                qualification.ShouldContain(evidence, Case.Sensitive);
+                return;
+            }
+            await Task.Delay(TimeSpan.FromSeconds(1));
+        }
+    }
+
     public async Task EventuallyIsInReviewGroup(ApplicationResponse application, string group)
     {
         var elapsed = Stopwatch.StartNew();
