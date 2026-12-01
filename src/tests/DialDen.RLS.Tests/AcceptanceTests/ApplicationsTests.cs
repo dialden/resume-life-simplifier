@@ -1,9 +1,22 @@
+using DialDen.RLS.Tests.Core.Dsl.Scenario.When;
 using DialDen.RLS.Tests.Fixtures;
 
 namespace DialDen.RLS.Tests.AcceptanceTests;
 
 public class ApplicationsTests(TestHarness harness)
 {
+    [Trait("Category", "Acceptance")]
+    [Theory, CombinatorialData]
+    public async Task CandidatesCanSubmitTemplatedResumes(Channel channel, ResumeFormat format)
+    {
+        await harness.For(ExternalSystems.Stubbed).Through(channel)
+            .Given().Posting().PublishedTo()
+            .When().ApplyToPosting().WithResume(Resumes.SingleColumn()
+                .As(format))
+            .Then().ShouldSucceed()
+                .And().ApplicationForPosting("posting").HasSubmittedResume();
+    }
+
     [Trait("Category", "Acceptance")]
     [Theory, CombinatorialData]
     public async Task CandidatesWithoutAnEducationRequirementQualifyAfterExtraction(Channel channel)
