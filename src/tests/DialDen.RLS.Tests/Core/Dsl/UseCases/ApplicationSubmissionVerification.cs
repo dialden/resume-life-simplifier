@@ -14,6 +14,21 @@ public sealed class ApplicationSubmissionVerification(
 
     public async Task EventuallyQualifiesWithEducationEvidenceFrom(ApplicationResponse application, string qualification)
     {
+        var current = await WaitForEducationAssessment(application);
+        current.ReviewGroup.ShouldBe("Qualified");
+        var evidence = current.EducationAssessment.ShouldNotBeNull().Evidence;
+        evidence.ShouldNotBeNullOrWhiteSpace();
+        qualification.ShouldContain(evidence, Case.Sensitive);
+    }
+
+    public async Task EventuallyIsDisqualified(ApplicationResponse application)
+    {
+        var current = await WaitForEducationAssessment(application);
+        current.ReviewGroup.ShouldBe("Disqualified");
+    }
+
+    private async Task<ApplicationResponse> WaitForEducationAssessment(ApplicationResponse application)
+    {
         var elapsed = Stopwatch.StartNew();
         var timeout = TimeSpan.FromMinutes(12);
         while (true)
@@ -23,13 +38,7 @@ public sealed class ApplicationSubmissionVerification(
             var current = result.Value.Single(item => item.Id == application.Id);
             if (current.ReviewGroup is "Qualified" or "Verify" or "Disqualified" or "ComparisonFailed"
                 || current.ExtractionStatus == "Failed" || elapsed.Elapsed >= timeout)
-            {
-                current.ReviewGroup.ShouldBe("Qualified");
-                var evidence = current.EducationAssessment.ShouldNotBeNull().Evidence;
-                evidence.ShouldNotBeNullOrWhiteSpace();
-                qualification.ShouldContain(evidence, Case.Sensitive);
-                return;
-            }
+                return current;
             await Task.Delay(TimeSpan.FromSeconds(1));
         }
     }
@@ -97,6 +106,29 @@ public sealed class ApplicationSubmissionVerification(
             if (current.ExtractionStatus == "Failed")
                 throw new ShouldAssertException("Resume information extraction failed instead of completing.");
             await Task.Delay(TimeSpan.FromMilliseconds(250));
+        }
+    }
+
+    public async Task EventuallyHasExtractedNameAndEmail(
+        ApplicationResponse application, string name, string email)
+    {
+        var elapsed = Stopwatch.StartNew();
+        while (true)
+        {
+            var result = await driver.ListApplications(postingId);
+            result.IsSuccess.ShouldBeTrue(result.IsFailure ? result.Error.ToString() : null);
+            var current = result.Value.Single(item => item.Id == application.Id);
+            if (current.ExtractionStatus == "Completed" || elapsed.Elapsed >= TimeSpan.FromMinutes(6))
+            {
+                current.ExtractionStatus.ShouldBe("Completed");
+                var contacts = current.ExtractedContacts.ShouldNotBeNull();
+                contacts.Name.ShouldBe(name);
+                contacts.Email.ShouldBe(email);
+                return;
+            }
+            if (current.ExtractionStatus == "Failed")
+                throw new ShouldAssertException("Resume information extraction failed instead of completing.");
+            await Task.Delay(TimeSpan.FromSeconds(1));
         }
     }
 

@@ -35,6 +35,12 @@ public sealed class ThenApplication<TResponse, TVerification>
         return this;
     }
 
+    public ThenApplication<TResponse, TVerification> EventuallyIsDisqualified()
+    {
+        _checks.Add((submission, application) => submission.EventuallyIsDisqualified(application));
+        return this;
+    }
+
     public ThenApplication<TResponse, TVerification> EventuallyQualifiesWithEducationEvidenceFrom(string qualification)
     {
         _checks.Add((submission, application) =>
@@ -104,6 +110,13 @@ public sealed class ThenApplication<TResponse, TVerification>
         var expected = new ExtractedContactInformation(name, email, phoneNumber, postalAddress, linkedInUrl);
         _checks.Add((submission, application) =>
             submission.EventuallyHasExtractedContactInformation(application, expected));
+        return this;
+    }
+
+    public ThenApplication<TResponse, TVerification> EventuallyHasExtractedNameAndEmail(string name, string email)
+    {
+        _checks.Add((submission, application) =>
+            submission.EventuallyHasExtractedNameAndEmail(application, name, email));
         return this;
     }
 

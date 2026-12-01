@@ -240,8 +240,8 @@ concurrency cap, allowing methods and theory rows in the same class to overlap
 without sharing application hosts, databases, browser state, or stub mappings.
 Scheduling is configured in
 [xunit.runner.json](src/tests/DialDen.RLS.Tests/xunit.runner.json).
-Real-system coverage includes smoke scenarios and an education comparison
-acceptance scenario. Run the latter separately with
+Real-system coverage includes smoke scenarios and education comparison
+acceptance scenarios. Run the latter separately with
 `dotnet test src/tests/DialDen.RLS.Tests/DialDen.RLS.Tests.csproj --filter "FullyQualifiedName~RealOllamaComparisonTests"`.
 It uses the configured real Ollama endpoint and model for both résumé extraction
 and education comparison, with synthetic résumé data. It publishes only to the
@@ -250,13 +250,22 @@ reachable with the configured model available; inference can take several
 minutes and results may vary by model. The regular commit gate excludes these
 real-system acceptance scenarios.
 
-Named synthetic résumés live in `src/tests/DialDen.RLS.Tests/SampleResumes/Pdf`
-and `src/tests/DialDen.RLS.Tests/SampleResumes/Docx`. Use
-`.WithResume("computer-science-graduate.pdf")` or
-`.WithResume("computer-science-graduate.docx")` on an application scenario;
-the filename extension selects the fixture folder. PDF and DOCX fixtures are
-independent files; update both when their scenarios require matching content.
-Keep these files free of real personal information.
+Fixed synthetic résumés can be placed in
+`src/tests/DialDen.RLS.Tests/SampleResumes/Pdf` or
+`src/tests/DialDen.RLS.Tests/SampleResumes/Docx` and submitted with
+`.WithResume("filename.pdf")` or `.WithResume("filename.docx")`. The filename
+extension selects the fixture folder; files are submitted unchanged. Keep these
+files free of real personal information.
+
+For customizable résumés, `Resumes.SingleColumn()` uses the editable
+`SampleResumes/Templates/single-column.docx` layout. The default header is
+`Alex Example` and the default footer is `alex@example.com`; override them with
+`WithHeader` and `WithFooter`. There are no default sections; append any number
+with `AddSection(title, content)`. Select `ResumeFormat.Docx`
+or `ResumeFormat.Pdf` using `As`. PDF output requires LibreOffice and is rendered
+from a filled temporary copy; the master file is never modified. The template's
+four placeholder paragraphs must remain separate, with the section title and
+content paragraphs adjacent. Their formatting is reused for every added section.
 Externally hosted environments are not supported by the harness yet.
 
 #### Run Playwright tests with the browser inspector

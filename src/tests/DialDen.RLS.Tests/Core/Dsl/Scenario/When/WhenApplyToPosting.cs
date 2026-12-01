@@ -9,6 +9,7 @@ public sealed class WhenApplyToPosting : BaseWhen<VoidValue, ApplicationSubmissi
     private string _email = "alex@example.com";
     private byte[]? _resume;
     private string? _resumeFileName;
+    private SingleColumnResume? _resumeTemplate;
     private string? _referralJobSiteId;
 
     internal WhenApplyToPosting(UseCaseDsl app, ScenarioDsl scenario, Func<Task> setup)
@@ -39,6 +40,7 @@ public sealed class WhenApplyToPosting : BaseWhen<VoidValue, ApplicationSubmissi
     {
         _resume = SampleResume.Create();
         _resumeFileName = null;
+        _resumeTemplate = null;
         return this;
     }
 
@@ -47,6 +49,16 @@ public sealed class WhenApplyToPosting : BaseWhen<VoidValue, ApplicationSubmissi
         ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
         _resumeFileName = fileName;
         _resume = null;
+        _resumeTemplate = null;
+        return this;
+    }
+
+    public WhenApplyToPosting WithResume(SingleColumnResume resume)
+    {
+        ArgumentNullException.ThrowIfNull(resume);
+        _resumeTemplate = resume;
+        _resume = null;
+        _resumeFileName = null;
         return this;
     }
 
@@ -54,6 +66,7 @@ public sealed class WhenApplyToPosting : BaseWhen<VoidValue, ApplicationSubmissi
     {
         _resume = "%PDF-1.4\nunreadable document\n%%EOF"u8.ToArray();
         _resumeFileName = null;
+        _resumeTemplate = null;
         return this;
     }
 
@@ -61,6 +74,7 @@ public sealed class WhenApplyToPosting : BaseWhen<VoidValue, ApplicationSubmissi
     {
         _resume = SampleResume.CreateWordDocument(pages);
         _resumeFileName = null;
+        _resumeTemplate = null;
         return this;
     }
 
@@ -74,6 +88,7 @@ public sealed class WhenApplyToPosting : BaseWhen<VoidValue, ApplicationSubmissi
     {
         _resume = SampleResume.CreateWordDocument();
         _resumeFileName = null;
+        _resumeTemplate = null;
         return this;
     }
 
@@ -81,6 +96,7 @@ public sealed class WhenApplyToPosting : BaseWhen<VoidValue, ApplicationSubmissi
     {
         _resume = "PK\x03\x04not a Word document"u8.ToArray();
         _resumeFileName = null;
+        _resumeTemplate = null;
         return this;
     }
 
@@ -91,13 +107,14 @@ public sealed class WhenApplyToPosting : BaseWhen<VoidValue, ApplicationSubmissi
         _resume = new byte[size];
         sample.CopyTo(_resume, 0);
         _resumeFileName = null;
+        _resumeTemplate = null;
         return this;
     }
 
     protected override async Task<ExecutionResult<VoidValue, ApplicationSubmissionVerification>> Execute(UseCaseDsl app)
     {
-        var resume = _resumeFileName is not null
-            ? await SampleResume.LoadNamed(_resumeFileName)
+        var resume = _resumeTemplate is not null ? await _resumeTemplate.Render()
+            : _resumeFileName is not null ? await SampleResume.LoadNamed(_resumeFileName)
             : _resume ?? throw new InvalidOperationException("A resume must be supplied.");
         var result = await app.RLS.ApplyToPosting()
             .WithId(_postingIdAlias)
