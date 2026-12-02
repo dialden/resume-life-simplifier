@@ -6,11 +6,27 @@ namespace DialDen.RLS.Tests.Core.Dsl.Scenario.When;
 
 internal static class SampleResume
 {
+    public static Task<byte[]> LoadNamed(string fileName)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
+        if (fileName.Contains('/') || fileName.Contains('\\') || Path.GetFileName(fileName) != fileName)
+            throw new ArgumentException("A sample resume must be specified by file name only.", nameof(fileName));
+        var folder = Path.GetExtension(fileName).ToLowerInvariant() switch
+        {
+            ".pdf" => "Pdf",
+            ".docx" => "Docx",
+            _ => throw new ArgumentException("A sample resume must be a PDF or DOCX file.", nameof(fileName))
+        };
+        return File.ReadAllBytesAsync(Path.Combine(AppContext.BaseDirectory, "SampleResumes", folder, fileName));
+    }
+
     public static byte[] Create()
+        => CreatePdf("BT /F1 14 Tf 40 250 Td (Alex Example - Software Engineer) Tj ET\n");
+
+    private static byte[] CreatePdf(string content)
     {
         var document = new StringBuilder("%PDF-1.4\n");
         var offsets = new List<int>();
-        const string content = "BT /F1 14 Tf 40 250 Td (Alex Example - Software Engineer) Tj ET\n";
         string[] objects =
         [
             "<< /Type /Catalog /Pages 2 0 R >>",
