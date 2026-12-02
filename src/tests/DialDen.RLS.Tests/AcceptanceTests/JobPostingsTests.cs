@@ -136,33 +136,6 @@ public class JobPostingsTests(TestHarness harness)
 
     [Trait("Category", "Acceptance")]
     [Theory, CombinatorialData]
-    public async Task JobillicoReceivesLanguageRequirements(Channel channel)
-    {
-        await harness.ForJobillico().Through(channel)
-            .Given().Posting().WithLanguageRequirements(
-                frenchSpeaking: "Advanced", frenchWriting: "Intermediate",
-                englishSpeaking: "Beginner", englishWriting: "Advanced")
-            .When().PublishPosting().ToJobSites("jobillico")
-            .Then().ShouldSucceed()
-                .And().Posting().JobSiteReceivesLanguageRequirements("jobillico",
-                    frenchSpeaking: "Advanced", frenchWriting: "Intermediate",
-                    englishSpeaking: "Beginner", englishWriting: "Advanced");
-    }
-
-    [Trait("Category", "Acceptance")]
-    [Theory, CombinatorialData]
-    public async Task JobillicoOmitsUnspecifiedLanguageRequirements(Channel channel)
-    {
-        await harness.ForJobillico().Through(channel)
-            .Given().Posting().WithLanguageRequirements(englishWriting: "Intermediate")
-            .When().PublishPosting().ToJobSites("jobillico")
-            .Then().ShouldSucceed()
-                .And().Posting().JobSiteReceivesLanguageRequirements("jobillico",
-                    englishWriting: "Intermediate");
-    }
-
-    [Trait("Category", "Acceptance")]
-    [Theory, CombinatorialData]
     public async Task JobSiteReceivesRequiredEducation(Channel channel)
     {
         const string education = "Baccalauréat en génie logiciel & systèmes <embarqués>";

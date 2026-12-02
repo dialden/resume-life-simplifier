@@ -24,31 +24,26 @@ public sealed class TestEnvironment : IAsyncDisposable
     public WireMockMappings? JobSiteMappings { get; }
     public WireMockMappings? ResumeAnalysisMappings { get; }
     public IReadOnlyList<string> JobSiteIds { get; }
-    public bool UsesJobillicoAdapter { get; }
-
     public TestEnvironment(string databaseName, string connectionString, ExternalSystems externalSystems,
         Channel channel, IConfiguration workerConfiguration,
         (Uri Url, IWireMockAdminApi Admin)? jobSitesStub,
         (Uri Url, IWireMockAdminApi Admin)? resumeAnalysisStub,
-        IDatabaseCleanup databaseCleanup, bool useJobillicoAdapter = false)
+        IDatabaseCleanup databaseCleanup)
     {
         _databaseCleanup = databaseCleanup;
         _databaseName = databaseName;
-        UsesJobillicoAdapter = useJobillicoAdapter;
         var configurationPrefix = externalSystems switch
         {
             ExternalSystems.Stubbed => "STUBBED_EXT_SYSTEMS_",
             ExternalSystems.Real => "REAL_EXT_SYSTEMS_",
             _ => throw new ArgumentOutOfRangeException(nameof(externalSystems), externalSystems, null)
         };
-        var sites = externalSystems == ExternalSystems.Stubbed && !useJobillicoAdapter
+        var sites = externalSystems == ExternalSystems.Stubbed
             ? workerConfiguration.GetSection("JobSites:Sites").GetChildren().ToArray()
             : [];
-        JobSiteIds = useJobillicoAdapter
-            ? ["jobillico"]
-            : sites.Select(site => site["Id"]
-                ?? throw new InvalidOperationException("Each stubbed job site requires an Id.")).ToArray();
-        if (externalSystems == ExternalSystems.Stubbed && !useJobillicoAdapter && JobSiteIds.Count == 0)
+        JobSiteIds = sites.Select(site => site["Id"]
+            ?? throw new InvalidOperationException("Each stubbed job site requires an Id.")).ToArray();
+        if (externalSystems == ExternalSystems.Stubbed && JobSiteIds.Count == 0)
             throw new InvalidOperationException("Configure stubbed worker job sites for the harness.");
 
         var settings = new Dictionary<string, string?>
@@ -68,27 +63,15 @@ public sealed class TestEnvironment : IAsyncDisposable
             var stubPath = pathPrefix.TrimStart('/') + "/";
             JobSiteMappings = new(jobSites.Admin, pathPrefix, jobSites.Url);
             ResumeAnalysisMappings = new(resumeAnalysis.Admin, pathPrefix, resumeAnalysis.Url);
-            workerSettings["JobSites:Type"] = useJobillicoAdapter ? "real" : "stubbed";
+            workerSettings["JobSites:Type"] = "stubbed";
             workerSettings["Ollama:Endpoint"] = new Uri(resumeAnalysis.Url, stubPath).ToString();
             workerSettings["Ollama:IdentityTokenAudience"] = "https://test-resume-analysis.run.app";
             workerSettings["Ollama:AllowInsecureAuthenticatedEndpoint"] = "true";
             workerSettings["Ollama:IdentityMetadataEndpoint"] = new Uri(resumeAnalysis.Url,
                 stubPath + "computeMetadata/v1/instance/service-accounts/default/identity").ToString();
-            if (useJobillicoAdapter)
-            {
-                workerSettings["Jobillico:Endpoint"] = new Uri(jobSites.Url, stubPath + "api/push").ToString();
-                workerSettings["Jobillico:Username"] = "test-user";
-                workerSettings["Jobillico:Password"] = "test-password";
-                workerSettings["Jobillico:RecruiterId"] = "1";
-                workerSettings["Jobillico:LocationId"] = "1";
-                workerSettings["Jobillico:UseProduction"] = "false";
-            }
-            else
-            {
-                foreach (var site in sites)
-                    workerSettings[$"JobSites:Sites:{site.Key}:Url"] =
-                        new Uri(jobSites.Url, stubPath).ToString();
-            }
+            foreach (var site in sites)
+                workerSettings[$"JobSites:Sites:{site.Key}:Url"] =
+                    new Uri(jobSites.Url, stubPath).ToString();
         }
         _workerHost = new InProcessWorkerHost(configurationPrefix, workerSettings, Diagnostics);
         _apiHost = new InProcessAPIHttpHost(configurationPrefix, settings, Diagnostics);

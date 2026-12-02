@@ -4,31 +4,15 @@ using WireMock.Admin.Mappings;
 using WireMock.Admin.Requests;
 using WireMock.Client;
 using System.Globalization;
-using System.Xml.Linq;
 
 namespace DialDen.RLS.Tests.Core.Drivers.JobSites;
 
 public sealed class WireMockJobSitesDriver(
-    IWireMockAdminApi adminApi, IReadOnlyList<string> jobSiteIds, WireMockMappings mappings,
-    bool jobillicoAdapter = false) : IJobSitesDriver
+    IWireMockAdminApi adminApi, IReadOnlyList<string> jobSiteIds, WireMockMappings mappings) : IJobSitesDriver
 {
     public async Task<IReadOnlyList<LanguageRequirements?>> LanguageRequirementsReceivedFor(string jobSiteId, int postingId)
     {
         var requests = await RequestsFor(jobSiteId, postingId);
-        if (jobillicoAdapter)
-        {
-            return requests.Select(request =>
-            {
-                var job = ParseJob(request);
-                var requirements = new LanguageRequirements(
-                    ReadProficiency(job, "efrenchspeaking"),
-                    ReadProficiency(job, "efrenchwriting"),
-                    ReadProficiency(job, "eenglishspeaking"),
-                    ReadProficiency(job, "eenglishwriting"));
-                return requirements == new LanguageRequirements() ? null : requirements;
-            }).ToArray();
-        }
-
         return requests.Select(request =>
         {
             string? Read(string key) => request.Query!.TryGetValue(key, out var value) ? value.Single() : null;
@@ -75,16 +59,6 @@ public sealed class WireMockJobSitesDriver(
         {
             var request = entry.Request
                 ?? throw new InvalidOperationException("The job-site request log contains no request.");
-            if (jobillicoAdapter)
-            {
-                if (request.Path == mappings.PathFor("/api/push")
-                    && request.Method == "POST"
-                    && int.TryParse(ParseJob(request).Element("srefnumber")?.Value,
-                        NumberStyles.None, CultureInfo.InvariantCulture, out var referenceNumber)
-                    && referenceNumber == postingId)
-                    requests.Add(request);
-                continue;
-            }
             if (request.Path == mappings.PathFor($"/publish/{Uri.EscapeDataString(jobSiteId)}")
                 && request.Query is not null
                 && request.Query.TryGetValue("postingId", out var ids)
@@ -94,32 +68,9 @@ public sealed class WireMockJobSitesDriver(
         return requests;
     }
 
-    private static XElement ParseJob(LogRequestModel request)
-    {
-        var body = request.Body
-            ?? throw new InvalidOperationException("The Jobillico request log contains no body.");
-        return XDocument.Parse(body).Root?.Element("job")
-            ?? throw new InvalidOperationException("The Jobillico request contains no job.");
-    }
-
-    private static string? ReadProficiency(XElement job, string field) =>
-        job.Element(field)?.Value switch
-        {
-            null => null,
-            "BEG" => "Beginner",
-            "INT" => "Intermediate",
-            "ADV" => "Advanced",
-            var code => throw new InvalidOperationException($"Unknown Jobillico proficiency code: {code}.")
-        };
-
     public async Task ResetAndAcceptByDefault()
     {
         await mappings.ResetAsync();
-        if (jobillicoAdapter)
-        {
-            await PostJobillicoMapping(accepts: true);
-            return;
-        }
         foreach (var jobSiteId in jobSiteIds)
         {
             await PostMapping(jobSiteId, postingId: ".*", accepts: true, matcher: "RegexMatcher");
@@ -127,28 +78,7 @@ public sealed class WireMockJobSitesDriver(
     }
 
     public Task SetResponse(string jobSiteId, int postingId, bool accepts, TimeSpan delay) =>
-        jobillicoAdapter
-            ? PostJobillicoMapping(accepts, delay)
-            : PostMapping(jobSiteId, postingId.ToString(CultureInfo.InvariantCulture), accepts, delay: delay);
-
-    private async Task PostJobillicoMapping(bool accepts, TimeSpan delay = default) =>
-        await mappings.PostAsync(new MappingModel
-        {
-            Request = new RequestModel
-            {
-                Path = mappings.PathFor("/api/push"),
-                Methods = ["POST"]
-            },
-            Response = new ResponseModel
-            {
-                StatusCode = 200,
-                Delay = delay > TimeSpan.Zero ? (int)delay.TotalMilliseconds : null,
-                Headers = new Dictionary<string, object> { ["Content-Type"] = "application/xml" },
-                Body = accepts
-                    ? "<results><job><ijob>123</ijob></job></results>"
-                    : "<results><error>Rejected</error></results>"
-            }
-        });
+        PostMapping(jobSiteId, postingId.ToString(CultureInfo.InvariantCulture), accepts, delay: delay);
 
     private Task PostMapping(
         string jobSiteId, string postingId, bool accepts, string matcher = "ExactMatcher", TimeSpan delay = default) =>
