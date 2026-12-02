@@ -118,6 +118,36 @@ public sealed class ApplicantsPage(IPage page)
                         await ReadContact(entry, "education-end-date")));
                 }
             }
+            var languages = item.GetByTestId("application-extracted-languages");
+            List<ExtractedLanguage>? extractedLanguages = null;
+            if (await languages.CountAsync() != 0)
+            {
+                extractedLanguages = [];
+                foreach (var entry in await languages.GetByTestId("extracted-language-entry").AllAsync())
+                {
+                    var language = await ReadContact(entry, "language-name")
+                        ?? throw new InvalidOperationException("An extracted language has no name.");
+                    var proficiency = await ReadContact(entry, "language-proficiency");
+                    var skill = await ReadContact(entry, "language-skill");
+                    extractedLanguages.Add(new(language switch
+                    {
+                        "Anglais" => "English",
+                        "Français" => "French",
+                        _ => language
+                    }, proficiency switch
+                    {
+                        "Débutant" => "Beginner",
+                        "Intermédiaire" => "Intermediate",
+                        "Avancé" => "Advanced",
+                        _ => proficiency
+                    }, skill switch
+                    {
+                        "Parlé" => "Spoken",
+                        "Écrit" => "Written",
+                        _ => skill
+                    }, await ReadContact(entry, "language-original-proficiency")));
+                }
+            }
             var confidenceText = await item.GetAttributeAsync("data-education-confidence");
             var assessment = confidenceText is null ? null : new EducationAssessment(
                 bool.TryParse(await item.GetAttributeAsync("data-education-original"), out var original) ? original : null,
@@ -136,7 +166,7 @@ public sealed class ApplicantsPage(IPage page)
                 await item.GetAttributeAsync("data-review-group"), assessment,
                 int.Parse(await item.GetAttributeAsync("data-review-version")
                     ?? throw new InvalidOperationException("The application has no review version."),
-                    CultureInfo.InvariantCulture)));
+                    CultureInfo.InvariantCulture), extractedLanguages));
         }
         return Result<IReadOnlyList<ApplicationResponse>, SystemError>.Success(applications);
     }

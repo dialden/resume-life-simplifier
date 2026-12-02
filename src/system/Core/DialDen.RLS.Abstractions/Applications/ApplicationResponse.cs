@@ -8,4 +8,5 @@ public sealed record ApplicationResponse(
     IReadOnlyList<ExtractedEducation>? ExtractedEducation,
     ApplicationReviewGroup ReviewGroup,
     EducationAssessment? EducationAssessment,
-    int ReviewVersion);
+    int ReviewVersion,
+    IReadOnlyList<ExtractedLanguage>? ExtractedLanguages = null);

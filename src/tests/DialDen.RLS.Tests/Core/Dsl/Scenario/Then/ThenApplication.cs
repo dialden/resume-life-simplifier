@@ -129,6 +129,23 @@ public sealed class ThenApplication<TResponse, TVerification>
         return this;
     }
 
+    public ThenApplication<TResponse, TVerification> EventuallyHasExtractedLanguages(
+        params (string Language, string? Proficiency)[] languages)
+    {
+        var expected = languages.Select(entry => new ExtractedLanguage(entry.Language, entry.Proficiency)).ToArray();
+        _checks.Add((submission, application) => submission.EventuallyHasExtractedLanguages(application, expected));
+        return this;
+    }
+
+    public ThenApplication<TResponse, TVerification> EventuallyHasLanguageDetails(
+        params (string Language, string? Proficiency, string? Skill, string? OriginalProficiency)[] languages)
+    {
+        var expected = languages.Select(entry => new ExtractedLanguage(
+            entry.Language, entry.Proficiency, entry.Skill, entry.OriginalProficiency)).ToArray();
+        _checks.Add((submission, application) => submission.EventuallyHasExtractedLanguages(application, expected));
+        return this;
+    }
+
     public ThenApplication<TResponse, TVerification> WasReferredBy(string jobSiteId)
     {
         _checks.Add((_, application) =>

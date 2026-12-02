@@ -35,6 +35,7 @@ internal sealed class ViewPosting : IViewPosting
         {
             Description = posting.Description,
             RequiredEducation = posting.RequiredEducation,
+            LanguageRequirements = posting.LanguageRequirements,
             PublicListingUrl = posting.Status == PostingStatus.Published
                 ? _publicListingAddress.ForPosting(posting.Id)
                 : null,

@@ -53,7 +53,31 @@ public sealed class PublicListingPage(IPage page)
                     ? null
                     : await listing.GetByTestId("public-listing-required-education").InnerTextAsync())
             {
-                PublicListingUrl = new Uri(address, UriKind.Absolute)
+                PublicListingUrl = new Uri(address, UriKind.Absolute),
+                LanguageRequirements = await ReadLanguageRequirements(listing)
             });
+    }
+
+    private static async Task<LanguageRequirements?> ReadLanguageRequirements(ILocator listing)
+    {
+        var requirements = listing.GetByTestId("public-listing-language-requirements");
+        if (await requirements.CountAsync() == 0)
+            return null;
+
+        async Task<string?> Read(string id)
+        {
+            var value = requirements.GetByTestId(id);
+            if (await value.CountAsync() == 0) return null;
+            return (await value.InnerTextAsync()).Trim() switch
+            {
+                "Débutant" => "Beginner",
+                "Intermédiaire" => "Intermediate",
+                "Avancé" => "Advanced",
+                var displayed => throw new InvalidOperationException($"Unknown language level: {displayed}.")
+            };
+        }
+
+        return new(await Read("french-speaking"), await Read("french-writing"),
+            await Read("english-speaking"), await Read("english-writing"));
     }
 }

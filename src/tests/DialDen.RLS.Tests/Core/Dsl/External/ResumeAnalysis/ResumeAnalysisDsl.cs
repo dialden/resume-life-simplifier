@@ -16,6 +16,11 @@ public sealed class ResumeAnalysisDsl(IResumeAnalysisDriver driver)
         ExtractedContactInformation contacts, IReadOnlyList<ExtractedEducation> education, bool holdResponse) =>
         driver.FindsEducation(contacts, education, holdResponse);
 
+    public Task FindsLanguages(
+        ExtractedContactInformation contacts, IReadOnlyList<ExtractedEducation> education,
+        IReadOnlyList<ExtractedLanguage> languages, bool holdResponse) =>
+        driver.FindsLanguages(contacts, education, languages, holdResponse);
+
     public Task ReturnsInvalidEducation(ExtractedContactInformation contacts) =>
         driver.ReturnsInvalidEducation(contacts);
 

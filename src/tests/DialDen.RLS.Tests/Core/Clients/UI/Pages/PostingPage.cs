@@ -87,8 +87,29 @@ public class PostingPage : BasePage
                 RequiredEducation = await details.GetByTestId("posting-required-education").CountAsync() == 0
                     ? null
                     : await details.GetByTestId("posting-required-education").InnerTextAsync(),
+                LanguageRequirements = await ReadLanguageRequirements(details),
                 JobSitePublications = await ReadJobSitePublications(details)
             });
     }
 
+    private static async Task<LanguageRequirements?> ReadLanguageRequirements(ILocator details)
+    {
+        var requirements = details.GetByTestId("posting-language-requirements");
+        if (await requirements.CountAsync() == 0)
+            return null;
+        async Task<string?> Read(string id)
+        {
+            var value = requirements.GetByTestId(id);
+            if (await value.CountAsync() == 0) return null;
+            return (await value.InnerTextAsync()).Trim() switch
+            {
+                "Débutant" => "Beginner",
+                "Intermédiaire" => "Intermediate",
+                "Avancé" => "Advanced",
+                var displayed => throw new InvalidOperationException($"Unknown language level: {displayed}.")
+            };
+        }
+        return new(await Read("french-speaking"), await Read("french-writing"),
+            await Read("english-speaking"), await Read("english-writing"));
+    }
 }

@@ -4,4 +4,5 @@ public sealed record CreatePostingResponse(int Id, string Title, PostingStatus S
 {
     public string Description { get; init; } = "";
     public string? RequiredEducation { get; init; }
+    public IReadOnlyList<LanguageRequirement>? LanguageRequirements { get; init; }
 }

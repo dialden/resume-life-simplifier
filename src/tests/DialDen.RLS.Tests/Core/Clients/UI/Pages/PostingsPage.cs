@@ -14,7 +14,8 @@ public class PostingsPage : BasePage
 
     internal PostingsPage(IPage page, UIClient? client) : base(page, client) { }
 
-    public async Task<Result<CreatePostingResponse, SystemError>> CreatePosting(string title, string description, string? requiredEducation)
+    public async Task<Result<CreatePostingResponse, SystemError>> CreatePosting(
+        string title, string description, string? requiredEducation, LanguageRequirements? languageRequirements)
     {
         await _page.GetByRole(AriaRole.Link, new() { Name = "Créer une offre", Exact = true }).ClickAsync();
         await _page.WaitForURLAsync("**/postings/create");
@@ -29,6 +30,12 @@ public class PostingsPage : BasePage
         if (requiredEducation is not null)
         {
             await createPostingPage.FillRequiredEducation(requiredEducation);
+        }
+        if (languageRequirements is not null)
+        {
+            var requirements = await createPostingPage.FillLanguageRequirements(languageRequirements);
+            if (requirements.IsFailure)
+                return Result<CreatePostingResponse, SystemError>.Failure(requirements.Error);
         }
 
         return await createPostingPage.ClickCreatePosting();

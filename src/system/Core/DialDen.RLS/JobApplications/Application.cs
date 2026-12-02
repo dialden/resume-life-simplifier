@@ -7,6 +7,7 @@ public sealed class Application(
     byte[] resume, string source, string? referralJobSiteId, ApplicationStatus status)
 {
     private readonly List<EducationHistoryEntry> _educationHistory = [];
+    private readonly List<LanguageHistoryEntry> _languageHistory = [];
 
     public int Id { get; private set; } = id;
     public int PostingId { get; private set; } = postingId;
@@ -25,6 +26,7 @@ public sealed class Application(
     public string? ExtractedPostalAddress { get; private set; }
     public string? ExtractedLinkedInUrl { get; private set; }
     public IReadOnlyList<EducationHistoryEntry> EducationHistory => _educationHistory;
+    public IReadOnlyList<LanguageHistoryEntry> LanguageHistory => _languageHistory;
     public bool HasExtractedInformation => Status is ApplicationStatus.AwaitingComparison
         or ApplicationStatus.ComparisonFailed or ApplicationStatus.Ready;
     public ExtractedContactInformation? ExtractedContacts => HasExtractedInformation
@@ -34,6 +36,10 @@ public sealed class Application(
     public IReadOnlyList<ExtractedEducation>? ExtractedEducation =>
         HasExtractedInformation
             ? _educationHistory.OrderBy(entry => entry.Position).Select(entry => entry.ToExtractedEducation()).ToArray()
+            : null;
+    public IReadOnlyList<ExtractedLanguage>? ExtractedLanguages =>
+        HasExtractedInformation
+            ? _languageHistory.OrderBy(entry => entry.Position).Select(entry => entry.ToExtractedLanguage()).ToArray()
             : null;
 
     public ApplicationReviewGroup ReviewGroup => GroupFor(Status, EducationAssessment);
@@ -59,6 +65,7 @@ public sealed class Application(
         ExtractedPhoneNumber = null;
         ExtractedPostalAddress = null;
         ExtractedLinkedInUrl = null;
+        _languageHistory.Clear();
     }
 
     public void CompleteExtraction(ExtractedResumeInformation information, bool requiresComparison)
@@ -66,6 +73,7 @@ public sealed class Application(
         ArgumentNullException.ThrowIfNull(information);
         ArgumentNullException.ThrowIfNull(information.Contacts);
         ArgumentNullException.ThrowIfNull(information.Education);
+        ArgumentNullException.ThrowIfNull(information.Languages);
         if (Status != ApplicationStatus.AwaitingExtraction)
             throw new InvalidOperationException($"Information extraction for application {Id} is not pending.");
 
@@ -73,6 +81,8 @@ public sealed class Application(
         _educationHistory.AddRange(information.Education.Select((entry, position) =>
             new EducationHistoryEntry(position, entry.Institution, entry.Qualification,
                 entry.StartDate, entry.EndDate)));
+        _languageHistory.AddRange(information.Languages.Select((entry, position) =>
+            LanguageHistoryEntry.FromResume(position, entry)).OfType<LanguageHistoryEntry>());
         Status = requiresComparison ? ApplicationStatus.AwaitingComparison : ApplicationStatus.Ready;
         ExtractedName = contacts.Name;
         ExtractedEmail = contacts.Email;

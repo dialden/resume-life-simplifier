@@ -245,6 +245,59 @@ else
                                 }
                             </section>
                         }
+                        @if (application.ExtractedLanguages is { } languages)
+                        {
+                            <section class="applicant-education" data-testid="application-extracted-languages"
+                                     aria-labelledby="@($"languages-heading-{application.Id}")">
+                                <h5 id="@($"languages-heading-{application.Id}")">@Localizer["Applications_Languages"]</h5>
+                                @if (languages.Count == 0)
+                                {
+                                    <p class="applicant-extraction-empty">@Localizer["Applications_NoExtractedLanguages"]</p>
+                                }
+                                else
+                                {
+                                    <ul class="applicant-education-list">
+                                        @foreach (var entry in languages)
+                                        {
+                                            <li data-testid="extracted-language-entry">
+                                                <dl class="applicant-fields applicant-education-fields">
+                                                    <div>
+                                                        <dt>@Localizer["Applications_Language"]</dt>
+                                                        <dd data-testid="language-name">@(entry.Language switch
+                                                            {
+                                                                "English" => Localizer["Language_English"].Value,
+                                                                "French" => Localizer["Language_French"].Value,
+                                                                _ => entry.Language
+                                                            })</dd>
+                                                    </div>
+                                                    @if (entry.Proficiency is not null)
+                                                    {
+                                                        <div>
+                                                            <dt>@Localizer["Applications_LanguageProficiency"]</dt>
+                                                            <dd data-testid="language-proficiency">@Localizer[$"LanguageProficiency_{entry.Proficiency}"]</dd>
+                                                        </div>
+                                                    }
+                                                    @if (entry.Skill is not null)
+                                                    {
+                                                        <div>
+                                                            <dt>@Localizer["Applications_LanguageSkill"]</dt>
+                                                            <dd data-testid="language-skill">@Localizer[$"LanguageSkill_{entry.Skill}"]</dd>
+                                                        </div>
+                                                    }
+                                                    @if (entry.OriginalProficiency is not null)
+                                                    {
+                                                        <div>
+                                                            <dt>@Localizer["Applications_OriginalLanguageProficiency"]</dt>
+                                                            <dd data-testid="language-original-proficiency">@entry.OriginalProficiency</dd>
+                                                        </div>
+                                                    }
+                                                </dl>
+                                            </li>
+                                        }
+                                    </ul>
+                                }
+                            </section>
+                        }
                     </section>
                     @if (application.EducationAssessment is not null)
                     {

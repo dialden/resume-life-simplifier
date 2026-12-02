@@ -42,6 +42,18 @@ public sealed class ThenPublicListing<TResponse, TVerification>
         return this;
     }
 
+    public ThenPublicListing<TResponse, TVerification> HasLanguageRequirements(
+        string? frenchSpeaking = null, string? frenchWriting = null,
+        string? englishSpeaking = null, string? englishWriting = null)
+    {
+        _checks.Add(listing =>
+        {
+            listing.HasLanguageRequirements(new(frenchSpeaking, frenchWriting, englishSpeaking, englishWriting));
+            return Task.CompletedTask;
+        });
+        return this;
+    }
+
     public ThenPublicListing<TResponse, TVerification> HasStableShareableAddress()
     {
         _checks.Add(async listing =>

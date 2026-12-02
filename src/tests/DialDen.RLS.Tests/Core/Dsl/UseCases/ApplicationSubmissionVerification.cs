@@ -153,6 +153,27 @@ public sealed class ApplicationSubmissionVerification(
         }
     }
 
+    public async Task EventuallyHasExtractedLanguages(
+        ApplicationResponse application, IReadOnlyList<ExtractedLanguage> expected)
+    {
+        var elapsed = Stopwatch.StartNew();
+        while (true)
+        {
+            var result = await driver.ListApplications(postingId);
+            result.IsSuccess.ShouldBeTrue(result.IsFailure ? result.Error.ToString() : null);
+            var current = result.Value.Single(item => item.Id == application.Id);
+            if (current.ExtractionStatus == "Completed" || elapsed.Elapsed >= TimeSpan.FromSeconds(30))
+            {
+                current.ExtractionStatus.ShouldBe("Completed");
+                current.ExtractedLanguages.ShouldNotBeNull().ShouldBe(expected);
+                return;
+            }
+            if (current.ExtractionStatus == "Failed")
+                throw new ShouldAssertException("Resume information extraction failed instead of completing.");
+            await Task.Delay(TimeSpan.FromMilliseconds(250));
+        }
+    }
+
     public async Task<ApplicationResponse> FindForPosting(string idAlias)
     {
         var id = ResolvePostingId(idAlias);

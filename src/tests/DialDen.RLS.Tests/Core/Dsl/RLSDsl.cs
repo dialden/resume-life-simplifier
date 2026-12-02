@@ -17,6 +17,7 @@ public class RLSDsl
     public CreatePosting CreatePosting() => _useCaseFactory.Create<CreatePosting>();
 
     public PublishPosting PublishPosting() => _useCaseFactory.Create<PublishPosting>();
+    public PublishPostingConcurrently PublishPostingConcurrently() => _useCaseFactory.Create<PublishPostingConcurrently>();
 
     public ViewPosting ViewPosting() => _useCaseFactory.Create<ViewPosting>();
 

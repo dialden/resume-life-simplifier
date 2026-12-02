@@ -24,7 +24,6 @@ public sealed class TestEnvironment : IAsyncDisposable
     public WireMockMappings? JobSiteMappings { get; }
     public WireMockMappings? ResumeAnalysisMappings { get; }
     public IReadOnlyList<string> JobSiteIds { get; }
-
     public TestEnvironment(string databaseName, string connectionString, ExternalSystems externalSystems,
         Channel channel, IConfiguration workerConfiguration,
         (Uri Url, IWireMockAdminApi Admin)? jobSitesStub,

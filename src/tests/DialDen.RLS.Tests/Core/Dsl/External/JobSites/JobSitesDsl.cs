@@ -1,4 +1,5 @@
 using DialDen.RLS.Tests.Core.Drivers.JobSites;
+using DialDen.RLS.Tests.Core.Drivers.RLS.Dtos;
 using Shouldly;
 
 namespace DialDen.RLS.Tests.Core.Dsl.External.JobSites;
@@ -27,6 +28,14 @@ public class JobSitesDsl
         received.ShouldNotBeEmpty();
         foreach (var education in received)
             education.ShouldBe(text);
+    }
+
+    public async Task HasLanguageRequirements(string jobSiteId, int postingId, LanguageRequirements? expected)
+    {
+        var received = await _driver.LanguageRequirementsReceivedFor(jobSiteId, postingId);
+        received.ShouldNotBeEmpty();
+        foreach (var requirements in received)
+            requirements.ShouldBe(expected);
     }
 
     public async Task HasPublicListingAddress(string jobSiteId, int postingId, Uri expectedAddress)

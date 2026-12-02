@@ -47,6 +47,11 @@ public sealed class WireMockResumeAnalysisDriver(
         ExtractedContactInformation contacts, IReadOnlyList<ExtractedEducation> education, bool holdResponse) =>
         ConfigureAnalysis(contacts, education, holdResponse);
 
+    public Task FindsLanguages(
+        ExtractedContactInformation contacts, IReadOnlyList<ExtractedEducation> education,
+        IReadOnlyList<ExtractedLanguage> languages, bool holdResponse) =>
+        ConfigureAnalysis(contacts, education, holdResponse, languages);
+
     public Task ReturnsInvalidEducation(ExtractedContactInformation contacts) =>
         ConfigureAnalysis(contacts, "invalid", holdResponse: false);
 
@@ -113,15 +118,20 @@ public sealed class WireMockResumeAnalysisDriver(
     }
 
     private async Task ConfigureAnalysis(
-        ExtractedContactInformation contacts, object education, bool holdResponse)
+        ExtractedContactInformation contacts, object education, bool holdResponse,
+        IReadOnlyList<ExtractedLanguage>? languages = null)
     {
         await mappings.ResetAsync();
         await ConfigureIdentityMetadata();
-        var content = JsonSerializer.Serialize(new
+        var fields = new Dictionary<string, object?>
         {
-            contacts.Name, contacts.Email, contacts.PhoneNumber, contacts.PostalAddress, contacts.LinkedInUrl,
-            education
-        }, JsonSerializerOptions.Web);
+            ["name"] = contacts.Name, ["email"] = contacts.Email, ["phoneNumber"] = contacts.PhoneNumber,
+            ["postalAddress"] = contacts.PostalAddress, ["linkedInUrl"] = contacts.LinkedInUrl,
+            ["education"] = education,
+            ["languages"] = (languages ?? Array.Empty<ExtractedLanguage>())
+                .Select(language => new { language.Language, language.Proficiency, language.Skill }).ToArray()
+        };
+        var content = JsonSerializer.Serialize(fields, JsonSerializerOptions.Web);
         var body = JsonSerializer.Serialize(new
         {
             model = "qwen2.5vl:7b",

@@ -9,4 +9,5 @@ public sealed record ApplicationSummary(
     IReadOnlyList<ExtractedEducation>? ExtractedEducation,
     ApplicationReviewGroup ReviewGroup,
     Abstractions.Applications.EducationAssessment? EducationAssessment,
-    int ReviewVersion);
+    int ReviewVersion,
+    IReadOnlyList<ExtractedLanguage>? ExtractedLanguages);

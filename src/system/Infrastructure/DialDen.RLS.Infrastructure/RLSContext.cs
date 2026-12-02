@@ -29,13 +29,29 @@ internal sealed class RLSContext(DbContextOptions<RLSContext> options) : DbConte
             .UseIdentityByDefaultColumn();
         posting.Property(entity => entity.Title)
             .HasColumnName("title")
-            .IsRequired();
+            .IsRequired()
+            .IsConcurrencyToken();
         posting.Property(entity => entity.Status)
             .HasColumnName("status")
             .HasConversion<string>()
-            .IsRequired();
-        posting.Property(entity => entity.Description).HasColumnName("description").IsRequired();
-        posting.Property(entity => entity.RequiredEducation).HasColumnName("required_education");
+            .IsRequired()
+            .IsConcurrencyToken();
+        posting.Property(entity => entity.Description).HasColumnName("description").IsRequired().IsConcurrencyToken();
+        posting.Property(entity => entity.RequiredEducation).HasColumnName("required_education").IsConcurrencyToken();
+        posting.Ignore(entity => entity.LanguageRequirements);
+        posting.OwnsMany(entity => entity.RequiredLanguages, language =>
+        {
+            language.ToTable("posting_language_requirements");
+            language.WithOwner().HasForeignKey("posting_id");
+            language.Property<int>("id").HasColumnName("id").UseIdentityByDefaultColumn();
+            language.HasKey("id");
+            language.Property(entity => entity.Position).HasColumnName("position");
+            language.Property(entity => entity.Language).HasColumnName("language").HasConversion<string>();
+            language.Property(entity => entity.Skill).HasColumnName("skill").HasConversion<string>();
+            language.Property(entity => entity.Proficiency).HasColumnName("proficiency").HasConversion<string>();
+        });
+        posting.Navigation(entity => entity.RequiredLanguages)
+            .HasField("_languageRequirements").UsePropertyAccessMode(PropertyAccessMode.Field);
 
         var publication = modelBuilder.Entity<JobSitePublication>();
         publication.ToTable("job_site_publications");
@@ -83,6 +99,7 @@ internal sealed class RLSContext(DbContextOptions<RLSContext> options) : DbConte
         application.Ignore(entity => entity.ReviewGroup);
         application.Ignore(entity => entity.ExtractedContacts);
         application.Ignore(entity => entity.ExtractedEducation);
+        application.Ignore(entity => entity.ExtractedLanguages);
         application.Property(entity => entity.ExtractedName).HasColumnName("extracted_name");
         application.Property(entity => entity.ExtractedEmail).HasColumnName("extracted_email");
         application.Property(entity => entity.ExtractedPhoneNumber).HasColumnName("extracted_phone_number");
@@ -102,6 +119,20 @@ internal sealed class RLSContext(DbContextOptions<RLSContext> options) : DbConte
         });
         application.Navigation(entity => entity.EducationHistory)
             .HasField("_educationHistory").UsePropertyAccessMode(PropertyAccessMode.Field);
+        application.OwnsMany(entity => entity.LanguageHistory, language =>
+        {
+            language.ToTable("application_languages");
+            language.WithOwner().HasForeignKey("application_id");
+            language.Property<int>("id").HasColumnName("id").UseIdentityByDefaultColumn();
+            language.HasKey("id");
+            language.Property(entity => entity.Position).HasColumnName("position");
+            language.Property(entity => entity.Language).HasColumnName("language").IsRequired();
+            language.Property(entity => entity.Proficiency).HasColumnName("proficiency").HasConversion<string>();
+            language.Property(entity => entity.Skill).HasColumnName("skill").HasConversion<string>();
+            language.Property(entity => entity.OriginalProficiency).HasColumnName("original_proficiency");
+        });
+        application.Navigation(entity => entity.LanguageHistory)
+            .HasField("_languageHistory").UsePropertyAccessMode(PropertyAccessMode.Field);
         application.HasOne<Posting>().WithMany().HasForeignKey(entity => entity.PostingId);
     }
 }

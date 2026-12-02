@@ -1,4 +1,5 @@
 using DialDen.RLS.Tests.Core.Clients;
+using DialDen.RLS.Tests.Core.Drivers.RLS.Dtos;
 using WireMock.Admin.Mappings;
 using WireMock.Admin.Requests;
 using WireMock.Client;
@@ -9,6 +10,18 @@ namespace DialDen.RLS.Tests.Core.Drivers.JobSites;
 public sealed class WireMockJobSitesDriver(
     IWireMockAdminApi adminApi, IReadOnlyList<string> jobSiteIds, WireMockMappings mappings) : IJobSitesDriver
 {
+    public async Task<IReadOnlyList<LanguageRequirements?>> LanguageRequirementsReceivedFor(string jobSiteId, int postingId)
+    {
+        var requests = await RequestsFor(jobSiteId, postingId);
+        return requests.Select(request =>
+        {
+            string? Read(string key) => request.Query!.TryGetValue(key, out var value) ? value.Single() : null;
+            var requirements = new LanguageRequirements(
+                Read("frenchSpeaking"), Read("frenchWriting"), Read("englishSpeaking"), Read("englishWriting"));
+            return requirements == new LanguageRequirements() ? null : requirements;
+        }).ToArray();
+    }
+
     public async Task<IReadOnlyList<string?>> EducationReceivedFor(string jobSiteId, int postingId)
     {
         var values = new List<string?>();
@@ -65,8 +78,7 @@ public sealed class WireMockJobSitesDriver(
     }
 
     public Task SetResponse(string jobSiteId, int postingId, bool accepts, TimeSpan delay) =>
-        PostMapping(jobSiteId, postingId.ToString(System.Globalization.CultureInfo.InvariantCulture), accepts,
-            delay: delay);
+        PostMapping(jobSiteId, postingId.ToString(CultureInfo.InvariantCulture), accepts, delay: delay);
 
     private Task PostMapping(
         string jobSiteId, string postingId, bool accepts, string matcher = "ExactMatcher", TimeSpan delay = default) =>

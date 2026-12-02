@@ -80,7 +80,8 @@ public class HomePage : BasePage
         return null;
     }
 
-    public async Task<Result<CreatePostingResponse, SystemError>> CreatePosting(string title, string description, string? requiredEducation)
+    public async Task<Result<CreatePostingResponse, SystemError>> CreatePosting(
+        string title, string description, string? requiredEducation, LanguageRequirements? languageRequirements)
     {
         var postingsPage = await OpenPostings();
         if (postingsPage.IsFailure)
@@ -88,7 +89,7 @@ public class HomePage : BasePage
             return Result<CreatePostingResponse, SystemError>.Failure(postingsPage.Error);
         }
 
-        return await postingsPage.Value.CreatePosting(title, description, requiredEducation);
+        return await postingsPage.Value.CreatePosting(title, description, requiredEducation, languageRequirements);
     }
 
     public async Task<Result<ViewPostingResponse, SystemError>> ViewPosting(int id)

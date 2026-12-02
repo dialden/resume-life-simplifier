@@ -1,3 +1,5 @@
+using DialDen.RLS.Tests.Core.Drivers.RLS.Dtos;
+
 namespace DialDen.RLS.Tests.Core.Dsl.Scenario.Given.Steps;
 
 public class GivenPosting : BaseGiven
@@ -6,6 +8,15 @@ public class GivenPosting : BaseGiven
     private string _title = "Software Engineer";
     private string _description = "Build and maintain software for our customers.";
     private string? _requiredEducation;
+    private LanguageRequirements? _languageRequirements;
+
+    public GivenPosting WithLanguageRequirements(
+        string? frenchSpeaking = null, string? frenchWriting = null,
+        string? englishSpeaking = null, string? englishWriting = null)
+    {
+        _languageRequirements = new(frenchSpeaking, frenchWriting, englishSpeaking, englishWriting);
+        return this;
+    }
 
     public GivenPosting WithRequiredEducation(string? requiredEducation)
     {
@@ -44,7 +55,7 @@ public class GivenPosting : BaseGiven
         for (var index = 1; index <= _count; index++)
         {
             var result = await app.RLS.CreatePosting().WithTitle(_title).WithDescription(_description)
-                .WithRequiredEducation(_requiredEducation).Execute();
+                .WithRequiredEducation(_requiredEducation).WithLanguageRequirements(_languageRequirements).Execute();
             var alias = _count == 1 ? _idAlias : $"{_idAlias}-{index}";
             var postingId = result.ShouldSucceed().SaveIdAs(alias).Id
                 ?? throw new InvalidOperationException("The created posting did not include an ID.");

@@ -6,6 +6,7 @@ public sealed class GivenResumeAnalysis(GivenStage stage) : BaseGiven(stage)
 {
     private ExtractedContactInformation _contacts = new(null, null, null, null, null);
     private List<ExtractedEducation>? _education;
+    private List<ExtractedLanguage>? _languages;
     private bool _holdResponse;
     private bool _fails;
     private bool _invalidEducation;
@@ -87,6 +88,19 @@ public sealed class GivenResumeAnalysis(GivenStage stage) : BaseGiven(stage)
         return this;
     }
 
+    public GivenResumeAnalysis FindsLanguage(string language, string? proficiency = null, string? skill = null)
+    {
+        _languages ??= [];
+        _languages.Add(new(language, proficiency, skill));
+        return this;
+    }
+
+    public GivenResumeAnalysis FindsNoLanguages()
+    {
+        _languages = [];
+        return this;
+    }
+
     public GivenResumeAnalysis ReturnsInvalidEducation()
     {
         _invalidEducation = true;
@@ -97,6 +111,8 @@ public sealed class GivenResumeAnalysis(GivenStage stage) : BaseGiven(stage)
     {
         await (_fails ? app.ExternalSystems.ResumeAnalysis.FailsAnalysis()
             : _invalidEducation ? app.ExternalSystems.ResumeAnalysis.ReturnsInvalidEducation(_contacts)
+            : _languages is not null
+                ? app.ExternalSystems.ResumeAnalysis.FindsLanguages(_contacts, _education ?? [], _languages, _holdResponse)
             : _education is null
                 ? app.ExternalSystems.ResumeAnalysis.FindsContactInformation(_contacts, _holdResponse)
                 : app.ExternalSystems.ResumeAnalysis.FindsEducation(_contacts, _education, _holdResponse));

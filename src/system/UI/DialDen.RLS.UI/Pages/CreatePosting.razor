@@ -2,6 +2,7 @@
 @inherits LocalizedComponentBase
 @using System.Net
 @using DialDen.RLS.Abstractions.Postings
+@using DialDen.RLS.Abstractions.Languages
 @inject HttpClient Api
 @inject NavigationManager Navigation
 @inject IStringLocalizer<Messages> Localizer
@@ -50,6 +51,55 @@ else
                     <MudTextField T="string" Label="@Localizer["Posting_RequiredEducation"]" InputId="posting-education-input"
                                   Variant="Variant.Outlined" HelperText="@Localizer["Posting_RequiredEducationHelp"]"
                                   @bind-Value="_requiredEducation" Disabled="_isCreating" />
+                    <section class="posting-content-section language-requirements-editor" aria-labelledby="posting-languages">
+                        <h3 id="posting-languages">@Localizer["Posting_LanguageRequirements"]</h3>
+                        <p class="panel-description">@Localizer["Posting_LanguageRequirementsHelp"]</p>
+                        @if (_languageRequirements.Count > 0)
+                        {
+                            <ul class="language-requirement-list" aria-label="@Localizer["Posting_LanguageRequirements"]">
+                                @foreach (var requirement in _languageRequirements)
+                                {
+                                    <li>
+                                        <span>@Localizer[$"Language_{requirement.Language}"] · @Localizer[$"LanguageSkill_{requirement.Skill}"] · @Localizer[$"LanguageProficiency_{requirement.Proficiency}"]</span>
+                                        <MudButton ButtonType="ButtonType.Button" Variant="Variant.Text" Color="Color.Primary"
+                                                   Disabled="_isCreating" OnClick="@(() => RemoveLanguageRequirement(requirement))"
+                                                   aria-label="@Localizer["Posting_RemoveLanguageRequirement", Localizer[$"Language_{requirement.Language}"], Localizer[$"LanguageSkill_{requirement.Skill}"]]">
+                                            @Localizer["Common_Remove"]
+                                        </MudButton>
+                                    </li>
+                                }
+                            </ul>
+                        }
+                        <div class="language-requirements-grid">
+                            <MudSelect T="SupportedLanguage?" Label="@Localizer["Applications_Language"]"
+                                       InputId="posting-language-input" Variant="Variant.Outlined" Clearable
+                                       @bind-Value="_language" ToStringFunc="FormatLanguage" Disabled="_isCreating">
+                                <MudSelectItem T="SupportedLanguage?" Value="@SupportedLanguage.French">@Localizer["Language_French"]</MudSelectItem>
+                                <MudSelectItem T="SupportedLanguage?" Value="@SupportedLanguage.English">@Localizer["Language_English"]</MudSelectItem>
+                            </MudSelect>
+                            <MudSelect T="LanguageSkill?" Label="@Localizer["Applications_LanguageSkill"]"
+                                       InputId="posting-language-skill-input" Variant="Variant.Outlined" Clearable
+                                       @bind-Value="_languageSkill" ToStringFunc="FormatSkill" Disabled="_isCreating">
+                                <MudSelectItem T="LanguageSkill?" Value="@LanguageSkill.Spoken">@Localizer["LanguageSkill_Spoken"]</MudSelectItem>
+                                <MudSelectItem T="LanguageSkill?" Value="@LanguageSkill.Written">@Localizer["LanguageSkill_Written"]</MudSelectItem>
+                            </MudSelect>
+                            <MudSelect T="LanguageProficiency?" Label="@Localizer["Applications_LanguageProficiency"]"
+                                       InputId="posting-language-proficiency-input" Variant="Variant.Outlined" Clearable
+                                       @bind-Value="_languageProficiency" ToStringFunc="FormatProficiency" Disabled="_isCreating">
+                                <MudSelectItem T="LanguageProficiency?" Value="@LanguageProficiency.Beginner">@Localizer["LanguageProficiency_Beginner"]</MudSelectItem>
+                                <MudSelectItem T="LanguageProficiency?" Value="@LanguageProficiency.Intermediate">@Localizer["LanguageProficiency_Intermediate"]</MudSelectItem>
+                                <MudSelectItem T="LanguageProficiency?" Value="@LanguageProficiency.Advanced">@Localizer["LanguageProficiency_Advanced"]</MudSelectItem>
+                            </MudSelect>
+                        </div>
+                        @if (_languageError)
+                        {
+                            <MudAlert Class="mt-4" Severity="Severity.Warning" role="alert">@Localizer["Posting_DuplicateLanguageRequirement"]</MudAlert>
+                        }
+                        <MudButton Class="mt-4" ButtonType="ButtonType.Button" Variant="Variant.Outlined"
+                                   Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Add"
+                                   Disabled="@(_isCreating || _language is null || _languageSkill is null || _languageProficiency is null)"
+                                   OnClick="AddLanguageRequirement">@Localizer["Posting_AddLanguageRequirement"]</MudButton>
+                    </section>
                     @if (_creationError is not null)
                     {
                         <MudAlert Class="mt-4" Severity="Severity.Error" role="alert">@_creationError()</MudAlert>
@@ -80,8 +130,42 @@ else
     private string _title = string.Empty;
     private string _description = string.Empty;
     private string _requiredEducation = string.Empty;
+    private readonly List<LanguageRequirement> _languageRequirements = [];
+    private SupportedLanguage? _language;
+    private LanguageSkill? _languageSkill;
+    private LanguageProficiency? _languageProficiency;
+    private bool _languageError;
     private bool _isCreating;
     private Func<string>? _creationError;
+
+    private string? FormatLanguage(SupportedLanguage? value) =>
+        value is null ? null : Localizer[$"Language_{value}"].Value;
+    private string? FormatSkill(LanguageSkill? value) =>
+        value is null ? null : Localizer[$"LanguageSkill_{value}"].Value;
+    private string? FormatProficiency(LanguageProficiency? value) =>
+        value is null ? null : Localizer[$"LanguageProficiency_{value}"].Value;
+
+    private void AddLanguageRequirement()
+    {
+        if (_language is not { } language || _languageSkill is not { } skill || _languageProficiency is not { } proficiency)
+            return;
+        if (_languageRequirements.Any(item => item.Language == language && item.Skill == skill))
+        {
+            _languageError = true;
+            return;
+        }
+        _languageRequirements.Add(new(language, proficiency, skill));
+        _languageError = false;
+        _language = null;
+        _languageSkill = null;
+        _languageProficiency = null;
+    }
+
+    private void RemoveLanguageRequirement(LanguageRequirement requirement)
+    {
+        _languageRequirements.Remove(requirement);
+        _languageError = false;
+    }
 
     protected override async Task OnInitializedAsync()
     {
@@ -109,6 +193,12 @@ else
             return;
         }
 
+        if (_language is not null || _languageSkill is not null || _languageProficiency is not null)
+        {
+            _creationError = () => Localizer["Posting_AddOrClearLanguageRequirement"];
+            return;
+        }
+
         var link = _createLink
             ?? throw new InvalidOperationException("The posting creation action has not been loaded.");
         _isCreating = true;
@@ -116,10 +206,14 @@ else
 
         try
         {
-            using var response = await Api.PostAsJsonAsync(link.Href, new CreatePostingRequest(_title, _description)
-            {
-                RequiredEducation = _requiredEducation
-            });
+            using var response = await Api.PostAsJsonAsync(
+                link.Href,
+                new CreatePostingRequest(_title, _description)
+                {
+                    RequiredEducation = _requiredEducation,
+                    LanguageRequirements = _languageRequirements
+                },
+                ApiJsonSerializerOptions.Default);
             if (response.StatusCode == HttpStatusCode.BadRequest)
             {
                 var problem = await response.Content.ReadFromJsonAsync<JsonElement>();

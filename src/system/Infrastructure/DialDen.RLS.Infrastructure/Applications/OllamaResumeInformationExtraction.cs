@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.Json;
 using DialDen.RLS.Abstractions.Applications;
+using DialDen.RLS.Abstractions.Languages;
 using DialDen.RLS.JobApplications;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -19,6 +20,7 @@ internal sealed class OllamaResumeInformationExtraction(
         ["name", "email", "phoneNumber", "postalAddress", "linkedInUrl"];
     private static readonly string[] EducationFields =
         ["institution", "qualification", "startDate", "endDate"];
+    private static readonly string[] LanguageFields = ["language", "proficiency", "skill"];
     private static readonly JsonElement ResponseSchema = CreateResponseSchema();
 
     private static JsonElement CreateResponseSchema()
@@ -37,11 +39,29 @@ internal sealed class OllamaResumeInformationExtraction(
                 additionalProperties = false
             }
         });
+        properties.Add("languages", new
+        {
+            type = "array",
+            items = new
+            {
+                type = "object",
+                properties = LanguageFields.ToDictionary(
+                    field => field,
+                    field => field switch
+                    {
+                        "language" => (object)new { type = "string" },
+                        "skill" => new { type = new[] { "string", "null" }, @enum = new string?[] { "Spoken", "Written", null } },
+                        _ => new { type = new[] { "string", "null" } }
+                    }),
+                required = LanguageFields,
+                additionalProperties = false
+            }
+        });
         return JsonSerializer.SerializeToElement(new
         {
             type = "object",
             properties,
-            required = ContactFields.Append("education"),
+            required = ContactFields.Append("education").Append("languages"),
             additionalProperties = false
         });
     }
@@ -71,7 +91,7 @@ internal sealed class OllamaResumeInformationExtraction(
                 new Message(ChatRole.User, """
                     You are an expert technical recruiter and automated resume parser.
                     Extract the candidate's name, email, phoneNumber, postalAddress, linkedInUrl,
-                    and education history from the resume images attached to this prompt.
+                    education history, and languages from the resume images attached to this prompt.
                     Include formal education and certifications, in document order. For each entry,
                     extract institution, qualification, startDate and endDate. Include the degree,
                     certification and subject of study together in qualification, exactly as written.
@@ -85,9 +105,16 @@ internal sealed class OllamaResumeInformationExtraction(
                        as text, or any part of it is unreadable or uncertain, output null for that value.
                     3. DO NOT TRANSLATE: Do not translate any text from the resume images. Extract all information exactly as it appears.
                     Do not extract employers' or references' contacts.
+                    Extract only languages explicitly listed in the resume. Copy each language's
+                    proficiency wording exactly when stated; use null when proficiency is not stated.
+                    For skill only, use the code "Spoken" or "Written" for the corresponding explicitly
+                    stated skill, even if the resume uses different wording; otherwise use null.
+                    If a resume explicitly states different spoken and written levels, return one entry per skill.
+                    Do not infer proficiency from job titles, education, experience, or other context.
                     Return one JSON object with name, email, phoneNumber, postalAddress, linkedInUrl,
-                    and education. Education must be an array of objects with institution, qualification,
-                    startDate and endDate; use an empty array when none is found.
+                    education and languages. Education must be an array of objects with institution,
+                    qualification, startDate and endDate; languages must be an array of objects with
+                    language, proficiency and skill. Use an empty array when none is found.
                     All other values must be strings or null. Use null for missing or unreadable information.
                     Do not include explanations, markdown, or additional fields.
                     """ + "\n\nThese are all resume pages, in document order.",
@@ -166,7 +193,7 @@ internal sealed class OllamaResumeInformationExtraction(
         using (document)
         {
             var root = document.RootElement;
-            ValidateFields(root, ContactFields.Append("education").ToArray());
+            ValidateFields(root, ContactFields.Append("education").Append("languages").ToArray());
             var values = ContactFields.Select(field => ReadText(root, field)).ToArray();
             var education = root.GetProperty("education");
             if (education.ValueKind != JsonValueKind.Array)
@@ -180,8 +207,28 @@ internal sealed class OllamaResumeInformationExtraction(
                     throw new InvalidDataException("The resume analysis response contains an empty education entry.");
                 entries.Add(new ExtractedEducation(fields[0], fields[1], fields[2], fields[3]));
             }
+            var languagesValue = root.GetProperty("languages");
+            if (languagesValue.ValueKind != JsonValueKind.Array)
+                throw new InvalidDataException("The resume analysis response must contain a languages array.");
+            var languages = new List<ResumeLanguageInformation>();
+            foreach (var entry in languagesValue.EnumerateArray())
+            {
+                ValidateFields(entry, LanguageFields);
+                var language = ReadText(entry, "language");
+                if (language is null)
+                    throw new InvalidDataException("The resume analysis response contains a language without a name.");
+                var skill = ReadText(entry, "skill") switch
+                {
+                    null => (LanguageSkill?)null,
+                    "Spoken" => LanguageSkill.Spoken,
+                    "Written" => LanguageSkill.Written,
+                    _ => throw new InvalidDataException("The resume analysis response contains an invalid language skill.")
+                };
+                languages.Add(new ResumeLanguageInformation(language, ReadText(entry, "proficiency"), skill));
+            }
             return new ExtractedResumeInformation(
-                new ExtractedContactInformation(values[0], values[1], values[2], values[3], values[4]), entries);
+                new ExtractedContactInformation(values[0], values[1], values[2], values[3], values[4]),
+                entries, languages);
         }
     }
 

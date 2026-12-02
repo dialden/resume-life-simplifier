@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using DialDen.RLS.Tests.Core.Drivers.RLS.Dtos;
 using DialDen.RLS.Tests.Core.Dsl.UseCases;
 
 namespace DialDen.RLS.Tests.Core.Dsl.Scenario.Then;
@@ -43,6 +44,17 @@ public class ThenPosting<TSuccessResponse, TSuccessVerification>
         return this;
     }
 
+    public ThenPosting<TSuccessResponse, TSuccessVerification> HasOneSuccessfulPublication()
+    {
+        _verifications.Add(v =>
+        {
+            if (v is not ConcurrentPublicationVerification publication)
+                throw new InvalidOperationException("Concurrent publication verification requires simultaneous publication.");
+            publication.HasOneSuccessfulPublication();
+        });
+        return this;
+    }
+
     public TaskAwaiter GetAwaiter() => _stage.ExecuteAndDispose(Execute).GetAwaiter();
 
     public ThenPosting<TSuccessResponse, TSuccessVerification> HasRequiredEducation(string? requiredEducation)
@@ -52,6 +64,39 @@ public class ThenPosting<TSuccessResponse, TSuccessVerification>
             if (v is not ViewPostingVerification view)
                 throw new InvalidOperationException("Education can only be verified when viewing a posting.");
             view.HasRequiredEducation(requiredEducation);
+        });
+        return this;
+    }
+
+    public ThenPosting<TSuccessResponse, TSuccessVerification> HasLanguageRequirements(
+        string? frenchSpeaking = null, string? frenchWriting = null,
+        string? englishSpeaking = null, string? englishWriting = null)
+    {
+        var expected = new LanguageRequirements(frenchSpeaking, frenchWriting, englishSpeaking, englishWriting);
+        _verifications.Add(v =>
+        {
+            switch (v)
+            {
+                case CreatePostingVerification creation:
+                    creation.HasLanguageRequirements(expected);
+                    break;
+                case ViewPostingVerification view:
+                    view.HasLanguageRequirements(expected);
+                    break;
+                default:
+                    throw new InvalidOperationException("Language requirements can only be verified when creating or viewing a posting.");
+            }
+        });
+        return this;
+    }
+
+    public ThenPosting<TSuccessResponse, TSuccessVerification> HasNoLanguageRequirements()
+    {
+        _verifications.Add(v =>
+        {
+            if (v is not ViewPostingVerification view)
+                throw new InvalidOperationException("Language requirements can only be verified when viewing a posting.");
+            view.HasLanguageRequirements(null);
         });
         return this;
     }
@@ -104,6 +149,22 @@ public class ThenPosting<TSuccessResponse, TSuccessVerification>
             await _stage.App.RLS.ViewPosting().WithId(publication.Id).UntilJobSiteResponded(
                 jobSiteId, TimeSpan.FromSeconds(30), "Succeeded");
             await _stage.App.ExternalSystems.JobSites.HasEducation(jobSiteId, publication.Id, text);
+        });
+        return this;
+    }
+
+    public ThenPosting<TSuccessResponse, TSuccessVerification> JobSiteReceivesLanguageRequirements(
+        string jobSiteId, string? frenchSpeaking = null, string? frenchWriting = null,
+        string? englishSpeaking = null, string? englishWriting = null)
+    {
+        var expected = new LanguageRequirements(frenchSpeaking, frenchWriting, englishSpeaking, englishWriting);
+        _observations.Add(async verification =>
+        {
+            if (verification is not PublishPostingVerification publication)
+                throw new InvalidOperationException("Language requirements can only be verified after publishing.");
+            await _stage.App.RLS.ViewPosting().WithId(publication.Id).UntilJobSiteResponded(
+                jobSiteId, TimeSpan.FromSeconds(30), "Succeeded");
+            await _stage.App.ExternalSystems.JobSites.HasLanguageRequirements(jobSiteId, publication.Id, expected);
         });
         return this;
     }

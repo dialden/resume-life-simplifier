@@ -3,6 +3,7 @@
 @using System.Globalization
 @using System.Net
 @using DialDen.RLS.Abstractions.Postings
+@using DialDen.RLS.Abstractions.Languages
 @using DialDen.RLS.UI.Notifications
 @using Microsoft.Extensions.Logging
 @implements IAsyncDisposable
@@ -77,6 +78,20 @@ else
                     <p class="panel-description">@Localizer["Posting_NoRequiredEducation"]</p>
                 }
             </div>
+            @if (_posting.LanguageRequirements is { Count: > 0 } languages)
+            {
+                <div class="posting-content-section">
+                    <h3>@Localizer["Posting_LanguageRequirements"]</h3>
+                    <dl class="detail-fields language-requirements" data-testid="posting-language-requirements">
+                        @foreach (var requirement in languages)
+                        {
+                            var skill = requirement.Skill == LanguageSkill.Spoken ? "Speaking" : "Writing";
+                            var testId = $"{requirement.Language.ToString().ToLowerInvariant()}-{skill.ToLowerInvariant()}";
+                            <div><dt>@Localizer[$"Posting_{requirement.Language}{skill}"]</dt><dd data-testid="@testId">@Localizer[$"LanguageProficiency_{requirement.Proficiency}"]</dd></div>
+                        }
+                    </dl>
+                </div>
+            }
             <div class="posting-content-section">
                 <h3>@Localizer["Posting_JobSitePublications"]</h3>
                 @if (_posting.JobSitePublications.Count == 0)

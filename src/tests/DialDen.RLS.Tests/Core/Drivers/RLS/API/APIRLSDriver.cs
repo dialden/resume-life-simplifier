@@ -53,13 +53,18 @@ public class APIRLSDriver : IRLSDriver
         return await _apiClient.Health.CheckHealth();
     }
 
-    public async Task<Result<CreatePostingResponse, SystemError>> CreatePosting(string title, string description, string? requiredEducation)
+    public async Task<Result<CreatePostingResponse, SystemError>> CreatePosting(
+        string title, string description, string? requiredEducation, LanguageRequirements? languageRequirements)
     {
-        return await _apiClient.Postings.Create(title, description, requiredEducation);
+        return await _apiClient.Postings.Create(title, description, requiredEducation, languageRequirements);
     }
 
     public Task<Result<PublishPostingResponse, SystemError>> PublishPosting(int id, IReadOnlyList<string> jobSiteIds)
         => _apiClient.Postings.Publish(id, jobSiteIds);
+
+    public Task<Result<ConcurrentPublicationOutcome, SystemError>> PublishPostingConcurrently(
+        int id, IReadOnlyList<string> jobSiteIds) =>
+        _apiClient.Postings.PublishConcurrently(id, jobSiteIds);
 
     public async Task<Result<ViewPostingResponse, SystemError>> ViewPosting(int id)
     {

@@ -6,4 +6,5 @@ public record CreatePostingResponse(
     DialDen.RLS.Abstractions.Postings.PostingStatus Status)
 {
     public string Description { get; init; } = "";
+    public LanguageRequirements? LanguageRequirements { get; init; }
 }
