@@ -24,31 +24,29 @@ internal sealed class EntityFrameworkPostingsArchive(RLSContext context) : IPost
 
     public async Task Save(Posting posting, CancellationToken cancellationToken)
     {
-        var entity = context.Postings.Local.SingleOrDefault(entity => entity.Id == posting.Id)
-            ?? throw new InvalidOperationException("Find the posting before saving it.");
-        var found = context.Entry(entity).OriginalValues.ToObject() as Posting
-            ?? throw new InvalidOperationException("The found posting could not be read.");
+        var entry = context.Entry(posting);
+        if (entry.State == EntityState.Detached)
+            throw new InvalidOperationException("Only a tracked posting can be saved.");
 
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
-        // Claim the change before saving pending work such as job-site publication requests, so
-        // concurrent saves fail here instead of inserting duplicates.
-        var claimed = await context.Postings
-            .Where(stored => stored.Id == found.Id && stored.Title == found.Title
-                && stored.Description == found.Description && stored.RequiredEducation == found.RequiredEducation
-                && stored.Status == found.Status)
-            .ExecuteUpdateAsync(update => update
-                .SetProperty(stored => stored.Title, posting.Title)
-                .SetProperty(stored => stored.Description, posting.Description)
-                .SetProperty(stored => stored.RequiredEducation, posting.RequiredEducation)
-                .SetProperty(stored => stored.Status, posting.Status), cancellationToken);
-        if (claimed == 0)
+        // Lock and check the posting before inserting pending publications or outbox messages.
+        await context.Database.SqlQuery<int>(
+            $"""SELECT id AS "Value" FROM postings WHERE id = {posting.Id} FOR UPDATE""")
+            .ToArrayAsync(cancellationToken);
+        var stored = await entry.GetDatabaseValuesAsync(cancellationToken);
+        if (stored is null || entry.Metadata.GetProperties().Where(property => property.IsConcurrencyToken)
+            .Any(property => !Equals(entry.OriginalValues[property], stored[property])))
+            throw new PostingChangedConcurrentlyException();
+
+        try
+        {
+            await context.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException exception)
+            when (exception.Entries.Any(conflict => ReferenceEquals(conflict.Entity, posting)))
         {
             throw new PostingChangedConcurrentlyException();
         }
-
-        context.Entry(entity).CurrentValues.SetValues(posting);
-        context.Entry(entity).State = EntityState.Unchanged;
-        await context.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
     }
 

@@ -4,6 +4,7 @@
 @using System.Globalization
 @using System.Net
 @using DialDen.RLS.Abstractions.Postings
+@using DialDen.RLS.Abstractions.Languages
 @inject HttpClient Api
 @inject IStringLocalizer<Messages> Localizer
 
@@ -54,6 +55,20 @@ else
                     <div class="posting-content-section">
                         <h3>@Localizer["Posting_RequiredEducation"]</h3>
                         <p class="posting-description" data-testid="public-listing-required-education">@_listing.RequiredEducation</p>
+                    </div>
+                }
+                @if (_listing.LanguageRequirements is { Count: > 0 } languages)
+                {
+                    <div class="posting-content-section">
+                        <h3>@Localizer["Posting_LanguageRequirements"]</h3>
+                        <dl class="detail-fields language-requirements" data-testid="public-listing-language-requirements">
+                            @foreach (var requirement in languages)
+                            {
+                                var skill = requirement.Skill == LanguageSkill.Spoken ? "Speaking" : "Writing";
+                                var testId = $"{requirement.Language.ToString().ToLowerInvariant()}-{skill.ToLowerInvariant()}";
+                                <div><dt>@Localizer[$"Posting_{requirement.Language}{skill}"]</dt><dd data-testid="@testId">@Localizer[$"LanguageProficiency_{requirement.Proficiency}"]</dd></div>
+                            }
+                        </dl>
                     </div>
                 }
                 <div class="panel-footer">@Localizer["PublicListing_Footer"]</div>

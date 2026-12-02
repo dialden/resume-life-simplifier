@@ -83,9 +83,13 @@ public sealed class TestHarness : IAsyncLifetime, IDatabaseCleanup
         return new(channel => CreateScopeAsync(externalSystems, channel));
     }
 
-    private async ValueTask<TestScope> CreateScopeAsync(ExternalSystems externalSystems, Channel channel)
+    public TestScenarioSelection ForJobillico() =>
+        new(channel => CreateScopeAsync(ExternalSystems.Stubbed, channel, useJobillicoAdapter: true));
+
+    private async ValueTask<TestScope> CreateScopeAsync(
+        ExternalSystems externalSystems, Channel channel, bool useJobillicoAdapter = false)
     {
-        var environment = await StartEnvironmentAsync(externalSystems, channel);
+        var environment = await StartEnvironmentAsync(externalSystems, channel, useJobillicoAdapter);
         ServiceProvider? services = null;
         AsyncServiceScope? interactionScope = null;
         try
@@ -112,13 +116,14 @@ public sealed class TestHarness : IAsyncLifetime, IDatabaseCleanup
 
     ValueTask IAsyncDisposable.DisposeAsync() => DisposeResourcesAsync();
 
-    private async ValueTask<TestEnvironment> StartEnvironmentAsync(ExternalSystems externalSystems, Channel channel)
+    private async ValueTask<TestEnvironment> StartEnvironmentAsync(
+        ExternalSystems externalSystems, Channel channel, bool useJobillicoAdapter)
     {
         var database = await CreateDatabaseAsync();
         TestEnvironment? environment = null;
         try
         {
-            environment = CreateEnvironment(database, externalSystems, channel);
+            environment = CreateEnvironment(database, externalSystems, channel, useJobillicoAdapter);
             environment.Start();
             return environment;
         }
@@ -134,7 +139,8 @@ public sealed class TestHarness : IAsyncLifetime, IDatabaseCleanup
     }
 
     private TestEnvironment CreateEnvironment(
-        (string Name, string ConnectionString) database, ExternalSystems externalSystems, Channel channel)
+        (string Name, string ConnectionString) database, ExternalSystems externalSystems, Channel channel,
+        bool useJobillicoAdapter)
     {
         var workerConfiguration = externalSystems switch
         {
@@ -147,7 +153,7 @@ public sealed class TestHarness : IAsyncLifetime, IDatabaseCleanup
             workerConfiguration,
             stubbed ? (JobSitesUrl, JobSitesAdmin) : null,
             stubbed ? (ResumeAnalysisUrl, ResumeAnalysisAdmin) : null,
-            this);
+            this, useJobillicoAdapter);
     }
 
     private ServiceProvider CreateServices(TestEnvironment environment, Channel channel)
@@ -178,7 +184,7 @@ public sealed class TestHarness : IAsyncLifetime, IDatabaseCleanup
         if (environment.JobSiteMappings is { } jobSites && environment.ResumeAnalysisMappings is { } resumeAnalysis)
         {
             services.AddScoped<IJobSitesDriver>(_ => new WireMockJobSitesDriver(
-                JobSitesAdmin, environment.JobSiteIds, jobSites));
+                JobSitesAdmin, environment.JobSiteIds, jobSites, environment.UsesJobillicoAdapter));
             services.AddScoped<IResumeAnalysisDriver>(_ => new WireMockResumeAnalysisDriver(
                 _testsConfiguration["ResumeAnalysis:CallbackHost"] ?? "localhost", resumeAnalysis));
         }

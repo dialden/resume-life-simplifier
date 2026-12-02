@@ -1,3 +1,4 @@
+using DialDen.RLS.Abstractions.Languages;
 using DialDen.RLS.Abstractions.Postings;
 using DialDen.RLS.JobSites;
 using Microsoft.Extensions.Logging;
@@ -48,7 +49,14 @@ internal sealed class PublishOnJobSite(
                 new JobSitePosting(posting.Id, posting.Title, posting.Description,
                     publicListingUrl is null ? null : new Uri(
                         $"{publicListingUrl.AbsoluteUri}?referralJobSiteId={Uri.EscapeDataString(publication.JobSiteId)}"),
-                    posting.RequiredEducation),
+                    posting.RequiredEducation,
+                    posting.LanguageRequirements is { } languages
+                        ? new JobSiteLanguageRequirements(
+                            FindProficiency(languages, SupportedLanguage.French, LanguageSkill.Spoken),
+                            FindProficiency(languages, SupportedLanguage.French, LanguageSkill.Written),
+                            FindProficiency(languages, SupportedLanguage.English, LanguageSkill.Spoken),
+                            FindProficiency(languages, SupportedLanguage.English, LanguageSkill.Written))
+                        : null),
                 cancellationToken);
             return publication.Succeed();
         }
@@ -59,4 +67,18 @@ internal sealed class PublishOnJobSite(
             return publication.Fail();
         }
     }
+
+    private static JobSiteLanguageProficiency? FindProficiency(
+        IReadOnlyList<LanguageRequirement> requirements, SupportedLanguage language, LanguageSkill skill) =>
+        ToJobSiteProficiency(requirements.SingleOrDefault(item => item.Language == language && item.Skill == skill)?.Proficiency);
+
+    private static JobSiteLanguageProficiency? ToJobSiteProficiency(LanguageProficiency? proficiency) =>
+        proficiency switch
+        {
+            null => null,
+            LanguageProficiency.Beginner => JobSiteLanguageProficiency.Beginner,
+            LanguageProficiency.Intermediate => JobSiteLanguageProficiency.Intermediate,
+            LanguageProficiency.Advanced => JobSiteLanguageProficiency.Advanced,
+            _ => throw new ArgumentOutOfRangeException(nameof(proficiency), proficiency, null)
+        };
 }

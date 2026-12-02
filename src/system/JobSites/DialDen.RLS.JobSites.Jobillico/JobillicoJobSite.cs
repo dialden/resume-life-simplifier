@@ -50,6 +50,10 @@ internal sealed class JobillicoJobSite(IHttpClientFactory clients, JobillicoOpti
                 publicListingUrl is null ? null : new XElement("surl_en", publicListingUrl.AbsoluteUri),
                 new XElement("olocations", new XElement("ilocation", options.LocationId)),
                 new XElement("sdescription_en", posting.Description),
+                LanguageField("efrenchspeaking", posting.LanguageRequirements?.FrenchSpeaking),
+                LanguageField("efrenchwriting", posting.LanguageRequirements?.FrenchWriting),
+                LanguageField("eenglishspeaking", posting.LanguageRequirements?.EnglishSpeaking),
+                LanguageField("eenglishwriting", posting.LanguageRequirements?.EnglishWriting),
                 string.IsNullOrWhiteSpace(education) ? null : new XElement("oeducationcriteria",
                     diploma is null ? null : new XElement("evalue", diploma.Value.Level),
                     diploma is null ? null : new XElement("ediploma", diploma.Value.Diploma),
@@ -92,6 +96,18 @@ internal sealed class JobillicoJobSite(IHttpClientFactory clients, JobillicoOpti
             }
         }
     }
+
+    private static XElement? LanguageField(string field, JobSiteLanguageProficiency? proficiency) =>
+        proficiency is null ? null : new XElement(field, ToJobillicoCode(proficiency.Value));
+
+    private static string ToJobillicoCode(JobSiteLanguageProficiency proficiency) =>
+        proficiency switch
+        {
+            JobSiteLanguageProficiency.Beginner => "BEG",
+            JobSiteLanguageProficiency.Intermediate => "INT",
+            JobSiteLanguageProficiency.Advanced => "ADV",
+            _ => throw new ArgumentOutOfRangeException(nameof(proficiency), proficiency, null)
+        };
 
     private static (string Level, string Diploma)? InferDiploma(string education)
     {

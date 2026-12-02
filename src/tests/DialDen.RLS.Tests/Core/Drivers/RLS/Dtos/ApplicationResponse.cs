@@ -7,7 +7,8 @@ public sealed record ApplicationResponse(
     IReadOnlyList<ExtractedEducation>? ExtractedEducation = null,
     string? ReviewGroup = null,
     EducationAssessment? EducationAssessment = null,
-    int ReviewVersion = 0)
+    int ReviewVersion = 0,
+    IReadOnlyList<ExtractedLanguage>? ExtractedLanguages = null)
 {
     public string? ExtractionStatus => Status switch
     {

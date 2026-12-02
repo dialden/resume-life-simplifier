@@ -37,25 +37,25 @@ internal sealed class PublishPosting : IPublishPosting
             return null;
         }
 
-        var published = posting.Publish();
-        var publicListingUrl = _publicListingAddress.ForPosting(published.Id);
+        posting.Publish();
+        var publicListingUrl = _publicListingAddress.ForPosting(posting.Id);
         foreach (var jobSite in jobSites)
         {
-            var publication = new JobSitePublication(published.Id, jobSite.Id, JobSitePublicationStatus.Pending);
+            var publication = new JobSitePublication(posting.Id, jobSite.Id, JobSitePublicationStatus.Pending);
             await _jobSitePublications.Add(publication, cancellationToken);
             await _publicationRequests.Request(
-                new JobSitePublicationRequest(published.Id, jobSite.Id, publicListingUrl), cancellationToken);
+                new JobSitePublicationRequest(posting.Id, jobSite.Id, publicListingUrl), cancellationToken);
         }
         try
         {
-            await _postingsArchive.Save(published, cancellationToken);
+            await _postingsArchive.Save(posting, cancellationToken);
         }
         catch (PostingChangedConcurrentlyException)
         {
             throw new PostingUpdateConflictException();
         }
 
-        return new PublishPostingResponse(published.Id, published.Status, publicListingUrl)
+        return new PublishPostingResponse(posting.Id, posting.Status, publicListingUrl)
         {
             JobSitePublications = jobSites
                 .Select(site => new JobSitePublicationResponse(site.Id, JobSitePublicationStatus.Pending))

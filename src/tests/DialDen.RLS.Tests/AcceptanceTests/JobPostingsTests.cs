@@ -5,6 +5,163 @@ namespace DialDen.RLS.Tests.AcceptanceTests;
 public class JobPostingsTests(TestHarness harness)
 {
     [Trait("Category", "Acceptance")]
+    [Fact]
+    public async Task RecruitersCanAddIndividualLanguageRequirements()
+    {
+        await harness.For(ExternalSystems.Stubbed).Through(Channel.UI)
+            .When().CreatePosting()
+                .WithLanguageRequirement("French", "Spoken", "Advanced")
+                .WithLanguageRequirement("English", "Written", "Beginner")
+            .Then().ShouldSucceed()
+                .And().Posting().HasLanguageRequirements(frenchSpeaking: "Advanced", englishWriting: "Beginner");
+    }
+
+    [Trait("Category", "Acceptance")]
+    [Fact]
+    public async Task APostingCannotRepeatTheSameLanguageSkill()
+    {
+        await harness.For(ExternalSystems.Stubbed).Through(Channel.API)
+            .When().CreatePosting()
+                .WithLanguageRequirement("French", "Spoken", "Advanced")
+                .WithLanguageRequirement("French", "Spoken", "Beginner")
+            .Then().ShouldFail().FieldErrorMessage(
+                "languageRequirements", "Specify each supported language and skill only once with a valid proficiency.");
+    }
+
+    [Trait("Category", "Acceptance")]
+    [Fact]
+    public async Task RecruitersAreWarnedWhenAddingARepeatedLanguageSkill()
+    {
+        await harness.For(ExternalSystems.Stubbed).Through(Channel.UI)
+            .When().CreatePosting()
+                .WithLanguageRequirement("French", "Spoken", "Advanced")
+                .WithLanguageRequirement("French", "Spoken", "Beginner")
+            .Then().ShouldFail().ErrorMessage(
+                "Cette langue et cette compétence ont déjà été ajoutées. Retirez l'exigence existante pour la modifier.");
+    }
+
+    [Trait("Category", "Acceptance")]
+    [Theory, CombinatorialData]
+    public async Task RecruitersCanRemoveALanguageRequirement(Channel channel)
+    {
+        await harness.For(ExternalSystems.Stubbed).Through(channel)
+            .When().CreatePosting()
+                .WithLanguageRequirement("French", "Spoken", "Advanced")
+                .WithLanguageRequirement("English", "Written", "Beginner")
+                .WithoutLanguageRequirement("French", "Spoken")
+            .Then().ShouldSucceed()
+                .And().Posting().HasLanguageRequirements(englishWriting: "Beginner");
+    }
+
+    [Trait("Category", "Acceptance")]
+    [Fact]
+    public async Task APostingCannotRequireAnUnsupportedLanguage()
+    {
+        await harness.For(ExternalSystems.Stubbed).Through(Channel.API)
+            .When().CreatePosting().WithLanguageRequirement("Spanish", "Spoken", "Advanced")
+            .Then().ShouldFail().FieldErrorMessage(
+                "languageRequirements", "Specify each supported language and skill only once with a valid proficiency.");
+    }
+
+    [Trait("Category", "Acceptance")]
+    [Fact]
+    public async Task EmptyLanguageRequirementsDoNotPreventPostingCreation()
+    {
+        await harness.For(ExternalSystems.Stubbed).Through(Channel.API)
+            .When().CreatePosting().WithLanguageRequirements()
+            .Then().ShouldSucceed();
+    }
+
+    [Trait("Category", "Acceptance")]
+    [Fact]
+    public async Task CreatedPostingReturnsLanguageRequirements()
+    {
+        await harness.For(ExternalSystems.Stubbed).Through(Channel.API)
+            .When().CreatePosting().WithLanguageRequirements(frenchSpeaking: "Advanced", englishWriting: "Beginner")
+            .Then().ShouldSucceed()
+                .And().Posting().HasLanguageRequirements(frenchSpeaking: "Advanced", englishWriting: "Beginner");
+    }
+
+    [Trait("Category", "Acceptance")]
+    [Theory, CombinatorialData]
+    public async Task CanViewLanguageRequirements(Channel channel)
+    {
+        await harness.For(ExternalSystems.Stubbed).Through(channel)
+            .Given().Posting().WithLanguageRequirements(
+                frenchSpeaking: "Advanced", frenchWriting: "Intermediate",
+                englishSpeaking: "Beginner", englishWriting: "Advanced")
+            .When().ViewPosting()
+            .Then().ShouldSucceed()
+                .And().Posting().HasLanguageRequirements(
+                    frenchSpeaking: "Advanced", frenchWriting: "Intermediate",
+                    englishSpeaking: "Beginner", englishWriting: "Advanced");
+    }
+
+    [Trait("Category", "Acceptance")]
+    [Theory, CombinatorialData]
+    public async Task CanLeaveSomeLanguageRequirementsUnspecified(Channel channel)
+    {
+        await harness.For(ExternalSystems.Stubbed).Through(channel)
+            .Given().Posting().WithLanguageRequirements(frenchSpeaking: "Advanced")
+            .When().ViewPosting()
+            .Then().ShouldSucceed()
+                .And().Posting().HasLanguageRequirements(frenchSpeaking: "Advanced");
+    }
+
+    [Trait("Category", "Acceptance")]
+    [Theory, CombinatorialData]
+    public async Task LanguageRequirementsAreOptional(Channel channel)
+    {
+        await harness.For(ExternalSystems.Stubbed).Through(channel)
+            .Given().Posting()
+            .When().ViewPosting()
+            .Then().ShouldSucceed()
+                .And().Posting().HasNoLanguageRequirements();
+    }
+
+    [Trait("Category", "Acceptance")]
+    [Theory, CombinatorialData]
+    public async Task JobSiteReceivesLanguageRequirements(Channel channel)
+    {
+        await harness.For(ExternalSystems.Stubbed).Through(channel)
+            .Given().Posting().WithLanguageRequirements(
+                frenchSpeaking: "Advanced", frenchWriting: "Intermediate",
+                englishSpeaking: "Beginner", englishWriting: "Advanced")
+            .When().PublishPosting().ToJobSites("stub-job-site")
+            .Then().ShouldSucceed()
+                .And().Posting().JobSiteReceivesLanguageRequirements("stub-job-site",
+                    frenchSpeaking: "Advanced", frenchWriting: "Intermediate",
+                    englishSpeaking: "Beginner", englishWriting: "Advanced");
+    }
+
+    [Trait("Category", "Acceptance")]
+    [Theory, CombinatorialData]
+    public async Task JobillicoReceivesLanguageRequirements(Channel channel)
+    {
+        await harness.ForJobillico().Through(channel)
+            .Given().Posting().WithLanguageRequirements(
+                frenchSpeaking: "Advanced", frenchWriting: "Intermediate",
+                englishSpeaking: "Beginner", englishWriting: "Advanced")
+            .When().PublishPosting().ToJobSites("jobillico")
+            .Then().ShouldSucceed()
+                .And().Posting().JobSiteReceivesLanguageRequirements("jobillico",
+                    frenchSpeaking: "Advanced", frenchWriting: "Intermediate",
+                    englishSpeaking: "Beginner", englishWriting: "Advanced");
+    }
+
+    [Trait("Category", "Acceptance")]
+    [Theory, CombinatorialData]
+    public async Task JobillicoOmitsUnspecifiedLanguageRequirements(Channel channel)
+    {
+        await harness.ForJobillico().Through(channel)
+            .Given().Posting().WithLanguageRequirements(englishWriting: "Intermediate")
+            .When().PublishPosting().ToJobSites("jobillico")
+            .Then().ShouldSucceed()
+                .And().Posting().JobSiteReceivesLanguageRequirements("jobillico",
+                    englishWriting: "Intermediate");
+    }
+
+    [Trait("Category", "Acceptance")]
     [Theory, CombinatorialData]
     public async Task JobSiteReceivesRequiredEducation(Channel channel)
     {
@@ -156,6 +313,17 @@ public class JobPostingsTests(TestHarness harness)
                     .HasJobSitePublicationCount(2)
                     .EventuallyHasJobSitePublication("stub-job-site", "Succeeded")
                     .EventuallyHasJobSitePublication("another-stub-job-site", "Failed");
+    }
+
+    [Trait("Category", "Acceptance")]
+    [Fact]
+    public async Task ConcurrentPublicationRequestsDoNotPublishTheSamePostingTwice()
+    {
+        await harness.For(ExternalSystems.Stubbed).Through(Channel.API)
+            .Given().Posting()
+            .When().PublishPostingConcurrently().ToJobSites("stub-job-site")
+            .Then().ShouldSucceed()
+                .And().Posting().HasOneSuccessfulPublication();
     }
 
     [Trait("Category", "Acceptance")]

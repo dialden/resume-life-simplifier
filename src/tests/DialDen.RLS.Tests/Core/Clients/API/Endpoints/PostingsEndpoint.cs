@@ -24,9 +24,14 @@ public class PostingsEndpoint
         _httpClient = httpClient;
     }
 
-    public async Task<Result<CreatePostingResponse, SystemError>> Create(string title, string description, string? requiredEducation)
+    public async Task<Result<CreatePostingResponse, SystemError>> Create(
+        string title, string description, string? requiredEducation, LanguageRequirements? languageRequirements)
     {
-        using var response = await _httpClient.PostAsJsonAsync("/postings", new { Title = title, Description = description, RequiredEducation = requiredEducation });
+        using var response = await _httpClient.PostAsJsonAsync("/postings", new
+        {
+            Title = title, Description = description, RequiredEducation = requiredEducation,
+            LanguageRequirements = languageRequirements
+        });
         if (!response.IsSuccessStatusCode)
         {
             if (response.StatusCode == System.Net.HttpStatusCode.BadRequest)
@@ -153,6 +158,28 @@ public class PostingsEndpoint
         var posting = await response.Content.ReadFromJsonAsync<PublishPostingResponse>(ResponseJsonOptions)
             ?? throw new InvalidOperationException("The publish posting response was empty.");
         return Result<PublishPostingResponse, SystemError>.Success(posting);
+    }
+
+    public async Task<Result<ConcurrentPublicationOutcome, SystemError>> PublishConcurrently(
+        int id, IReadOnlyList<string> jobSiteIds)
+    {
+        async Task<System.Net.HttpStatusCode> PublishOnce()
+        {
+            using var response = await _httpClient.PatchAsJsonAsync(
+                $"/postings/{id}", new { Status = PostingStatus.Published, JobSiteIds = jobSiteIds },
+                ResponseJsonOptions);
+            return response.StatusCode;
+        }
+
+        var statuses = await Task.WhenAll(PublishOnce(), PublishOnce());
+        var unexpected = statuses.Where(status =>
+            status is not (System.Net.HttpStatusCode.OK or System.Net.HttpStatusCode.Conflict)).ToArray();
+        return unexpected.Length > 0
+            ? Result<ConcurrentPublicationOutcome, SystemError>.Failure(
+                SystemError.Of($"Concurrent publication returned unexpected HTTP status: {unexpected[0]}."))
+            : Result<ConcurrentPublicationOutcome, SystemError>.Success(new(
+                statuses.Count(status => status == System.Net.HttpStatusCode.OK),
+                statuses.Count(status => status == System.Net.HttpStatusCode.Conflict)));
     }
 
     public async Task<Result<PostingPageResponse, SystemError>> List(int pageNumber)

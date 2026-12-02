@@ -18,6 +18,9 @@ public sealed class PublicListingVerification(
 
     public void HasRequiredEducation(string education) => Response.RequiredEducation.ShouldBe(education);
 
+    public void HasLanguageRequirements(LanguageRequirements requirements) =>
+        Response.LanguageRequirements.ShouldBe(requirements);
+
     public void HasShareableAddress()
     {
         Response.Id.ShouldBe(expectedId);

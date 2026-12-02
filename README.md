@@ -76,6 +76,20 @@ unspecified.
 Jobillico sandbox verification is still needed for the competencies display and
 for a completed criterion without a recognized diploma.
 
+The posting API supports an optional `languageRequirements` array. Each entry
+contains a `language` (`French` or `English`), `skill` (`Spoken` or `Written`),
+and minimum `proficiency` (`Beginner`, `Intermediate`, or `Advanced`). Each
+language/skill pair may occur once. An omitted or empty array means no
+requirements. Recruiters can add and remove requirements when creating a
+posting; they appear on the posting and public listing. Jobillico receives its
+corresponding French and English fields.
+
+Résumé analysis reports explicitly listed French and English language skills.
+Unstated skills and proficiency remain unspecified. Clear proficiency labels
+are standardized, including “fluent” as `Advanced`; unrecognized wording is
+preserved without assigning a level. Language information is displayed for
+review and does not affect candidate grouping or rejection.
+
 ## Candidate comparison
 
 The applicants page groups candidates by résumé processing and education

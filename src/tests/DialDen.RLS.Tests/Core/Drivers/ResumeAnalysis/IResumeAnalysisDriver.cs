@@ -11,6 +11,10 @@ public interface IResumeAnalysisDriver
     Task FindsEducation(
         ExtractedContactInformation contacts, IReadOnlyList<ExtractedEducation> education, bool holdResponse);
 
+    Task FindsLanguages(
+        ExtractedContactInformation contacts, IReadOnlyList<ExtractedEducation> education,
+        IReadOnlyList<ExtractedLanguage> languages, bool holdResponse);
+
     Task ReturnsInvalidEducation(ExtractedContactInformation contacts);
 
     Task AssessesEducation(bool? met, double confidence, string? evidence);

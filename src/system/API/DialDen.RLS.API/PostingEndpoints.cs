@@ -16,6 +16,7 @@ public static class PostingEndpoints
         app.MapPost("/postings", async Task<Results<Created<CreatePostingResponse>, ValidationProblem>> (
                 CreatePostingRequest request,
                 [FromServices] ICreatePosting createPosting,
+                IStringLocalizer<Messages> Localizer,
                 CancellationToken cancellationToken) =>
             {
                 try
@@ -28,6 +29,13 @@ public static class PostingEndpoints
                     return TypedResults.ValidationProblem(new Dictionary<string, string[]>
                     {
                         ["description"] = [exception.Message]
+                    });
+                }
+                catch (InvalidLanguageRequirementsException)
+                {
+                    return TypedResults.ValidationProblem(new Dictionary<string, string[]>
+                    {
+                        ["languageRequirements"] = [Localizer["Api_InvalidLanguageRequirements"]]
                     });
                 }
             })

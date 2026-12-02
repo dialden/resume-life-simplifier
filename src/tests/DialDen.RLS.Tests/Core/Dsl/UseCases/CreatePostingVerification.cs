@@ -33,4 +33,6 @@ public class CreatePostingVerification : ResponseVerification<CreatePostingRespo
     }
 
     public void HasDescription(string description) => Response.Description.ShouldBe(description);
+    public void HasLanguageRequirements(LanguageRequirements? requirements) =>
+        Response.LanguageRequirements.ShouldBe(requirements);
 }

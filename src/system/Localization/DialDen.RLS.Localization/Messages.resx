@@ -662,6 +662,17 @@
   <data name="Applications_EducationQualification" xml:space="preserve"><comment>UI text</comment><value>Qualification</value></data>
   <data name="Applications_EducationStartDate" xml:space="preserve"><comment>UI text</comment><value>Start date</value></data>
   <data name="Applications_EducationEndDate" xml:space="preserve"><comment>UI text</comment><value>End date</value></data>
+  <data name="Applications_Languages" xml:space="preserve"><comment>UI text</comment><value>Languages</value></data>
+  <data name="Applications_NoExtractedLanguages" xml:space="preserve"><comment>UI text</comment><value>No languages were found in this resume.</value></data>
+  <data name="Applications_Language" xml:space="preserve"><comment>UI text</comment><value>Language</value></data>
+  <data name="Applications_LanguageProficiency" xml:space="preserve"><comment>UI text</comment><value>Proficiency</value></data>
+  <data name="Applications_LanguageSkill" xml:space="preserve"><comment>UI text</comment><value>Skill</value></data>
+  <data name="Applications_OriginalLanguageProficiency" xml:space="preserve"><comment>UI text</comment><value>Proficiency as stated</value></data>
+  <data name="Language_English" xml:space="preserve"><comment>UI text</comment><value>English</value></data>
+  <data name="Language_French" xml:space="preserve"><comment>UI text</comment><value>French</value></data>
+  <data name="LanguageSkill_Spoken" xml:space="preserve"><comment>UI text</comment><value>Spoken</value></data>
+  <data name="LanguageSkill_Written" xml:space="preserve"><comment>UI text</comment><value>Written</value></data>
+  <data name="Api_InvalidLanguageRequirements" xml:space="preserve"><comment>API message: create posting</comment><value>Specify each supported language and skill only once with a valid proficiency.</value></data>
   <data name="Applications_ExtractedPhoneNumber" xml:space="preserve"><comment>UI text</comment><value>Phone number</value></data>
   <data name="Applications_ExtractedPostalAddress" xml:space="preserve"><comment>UI text</comment><value>Postal address</value></data>
   <data name="Applications_ExtractedLinkedInUrl" xml:space="preserve"><comment>UI text</comment><value>LinkedIn profile</value></data>
@@ -669,6 +680,20 @@
   <data name="Posting_RequiredEducation" xml:space="preserve"><comment>UI text</comment><value>Required education</value></data>
   <data name="Posting_RequiredEducationHelp" xml:space="preserve"><comment>UI text</comment><value>Optional. Describe the degree or qualification required.</value></data>
   <data name="Posting_NoRequiredEducation" xml:space="preserve"><comment>UI text</comment><value>No education requirement specified.</value></data>
+  <data name="Posting_LanguageRequirements" xml:space="preserve"><comment>UI text</comment><value>Language requirements</value></data>
+  <data name="Posting_LanguageRequirementsHelp" xml:space="preserve"><comment>UI text</comment><value>Optional. Set the minimum proficiency required for each language skill.</value></data>
+  <data name="Posting_AddLanguageRequirement" xml:space="preserve"><comment>UI text</comment><value>Add requirement</value></data>
+  <data name="Posting_RemoveLanguageRequirement" xml:space="preserve"><comment>UI text</comment><value>Remove {0} {1} requirement</value></data>
+  <data name="Posting_DuplicateLanguageRequirement" xml:space="preserve"><comment>UI text</comment><value>This language and skill have already been added. Remove the existing requirement to change it.</value></data>
+  <data name="Posting_AddOrClearLanguageRequirement" xml:space="preserve"><comment>UI text</comment><value>Add the selected language requirement or clear its fields before creating the posting.</value></data>
+  <data name="Common_Remove" xml:space="preserve"><comment>UI text</comment><value>Remove</value></data>
+  <data name="Posting_FrenchSpeaking" xml:space="preserve"><comment>UI text</comment><value>French speaking</value></data>
+  <data name="Posting_FrenchWriting" xml:space="preserve"><comment>UI text</comment><value>French writing</value></data>
+  <data name="Posting_EnglishSpeaking" xml:space="preserve"><comment>UI text</comment><value>English speaking</value></data>
+  <data name="Posting_EnglishWriting" xml:space="preserve"><comment>UI text</comment><value>English writing</value></data>
+  <data name="LanguageProficiency_Beginner" xml:space="preserve"><comment>UI text</comment><value>Beginner</value></data>
+  <data name="LanguageProficiency_Intermediate" xml:space="preserve"><comment>UI text</comment><value>Intermediate</value></data>
+  <data name="LanguageProficiency_Advanced" xml:space="preserve"><comment>UI text</comment><value>Advanced</value></data>
   <data name="Api_PostingUpdateConflict" xml:space="preserve"><comment>API message: publish posting</comment><value>The posting changed. Reload it and try again.</value></data>
   <data name="Api_EducationReviewInvalidNote" xml:space="preserve"><comment>API message: review application education</comment><value>Enter a note of at most 4,000 characters.</value></data>
   <data name="Api_EducationReviewConflict" xml:space="preserve"><comment>API message: review application education</comment><value>The assessment is unavailable or has changed. Reload and try again.</value></data>

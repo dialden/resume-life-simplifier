@@ -54,7 +54,8 @@ internal sealed class Applications(
         return applications.Select(application => new ApplicationResponse(
             application.Id, application.Name, application.Email, application.Source, application.ReferralJobSiteId,
             application.Status, application.ExtractedContacts, application.ExtractedEducation,
-            application.ReviewGroup, application.EducationAssessment, application.ReviewVersion)).ToArray();
+            application.ReviewGroup, application.EducationAssessment, application.ReviewVersion,
+            application.ExtractedLanguages)).ToArray();
     }
 
     public async Task<ApplicationResponse?> Find(int postingId, int applicationId, CancellationToken cancellationToken)
@@ -63,7 +64,8 @@ internal sealed class Applications(
         return application is null ? null : new ApplicationResponse(
             application.Id, application.Name, application.Email, application.Source, application.ReferralJobSiteId,
             application.Status, application.ExtractedContacts, application.ExtractedEducation,
-            application.ReviewGroup, application.EducationAssessment?.ToResponse(), application.ReviewVersion);
+            application.ReviewGroup, application.EducationAssessment?.ToResponse(), application.ReviewVersion,
+            application.ExtractedLanguages);
     }
 
     public async Task<ResumeResponse?> Resume(int postingId, int applicationId, CancellationToken cancellationToken)

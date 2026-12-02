@@ -18,6 +18,21 @@ public class PublicListingsTests(TestHarness harness)
 
     [Trait("Category", "Acceptance")]
     [Theory, CombinatorialData]
+    public async Task CandidatesCanSeeLanguageRequirements(Channel channel)
+    {
+        await harness.For(ExternalSystems.Stubbed).Through(channel)
+            .Given().Posting().WithLanguageRequirements(
+                frenchSpeaking: "Advanced", frenchWriting: "Intermediate",
+                englishSpeaking: "Beginner", englishWriting: "Advanced").PublishedTo()
+            .When().ViewPublicListing()
+            .Then().ShouldSucceed()
+                .And().PublicListing().HasLanguageRequirements(
+                    frenchSpeaking: "Advanced", frenchWriting: "Intermediate",
+                    englishSpeaking: "Beginner", englishWriting: "Advanced");
+    }
+
+    [Trait("Category", "Acceptance")]
+    [Theory, CombinatorialData]
     public async Task PublishingWithoutExternalDestinationsCreatesAShareablePublicListing(Channel channel)
     {
         await harness.For(ExternalSystems.Stubbed).Through(channel)

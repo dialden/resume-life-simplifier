@@ -21,7 +21,7 @@ internal sealed class CreatePosting : ICreatePosting
         {
             throw new InvalidPostingDescriptionException();
         }
-        var draft = new Posting(request.Title, request.RequiredEducation)
+        var draft = new Posting(request.Title, request.RequiredEducation, request.LanguageRequirements)
         {
             Description = request.Description
         };
@@ -29,7 +29,8 @@ internal sealed class CreatePosting : ICreatePosting
         return new CreatePostingResponse(posting.Id, posting.Title, posting.Status)
         {
             Description = posting.Description,
-            RequiredEducation = posting.RequiredEducation
+            RequiredEducation = posting.RequiredEducation,
+            LanguageRequirements = posting.LanguageRequirements
         };
     }
 }

@@ -87,10 +87,11 @@ public class UIRLSDriver : IRLSDriver
             : Result.Failure<SystemError>(SystemError.Of($"The RLS UI displayed an error: {error}"));
     }
 
-    public async Task<Result<CreatePostingResponse, SystemError>> CreatePosting(string title, string description, string? requiredEducation)
+    public async Task<Result<CreatePostingResponse, SystemError>> CreatePosting(
+        string title, string description, string? requiredEducation, LanguageRequirements? languageRequirements)
     {
         var homePage = await _uiClient.OpenHomePage();
-        return await homePage.CreatePosting(title, description, requiredEducation);
+        return await homePage.CreatePosting(title, description, requiredEducation, languageRequirements);
     }
 
     public async Task<Result<PublishPostingResponse, SystemError>> PublishPosting(int id, IReadOnlyList<string> jobSiteIds)
@@ -104,6 +105,10 @@ public class UIRLSDriver : IRLSDriver
 
         return await postingsPage.Value.PublishPosting(id, jobSiteIds);
     }
+
+    public Task<Result<ConcurrentPublicationOutcome, SystemError>> PublishPostingConcurrently(
+        int id, IReadOnlyList<string> jobSiteIds) =>
+        throw new NotSupportedException("Concurrent publication requires independent API requests.");
 
     public async Task<Result<ViewPostingResponse, SystemError>> ViewPosting(int id)
     {

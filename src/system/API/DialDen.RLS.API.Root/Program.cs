@@ -1,6 +1,7 @@
 using DialDen.RLS.API;
 using DialDen.RLS.API.DependencyInjection;
 using DialDen.RLS.Abstractions.Applications;
+using DialDen.RLS.Abstractions.Languages;
 using DialDen.RLS.Abstractions.Postings;
 using DialDen.RLS.DependencyInjection;
 using DialDen.RLS.Infrastructure.DependencyInjection;
@@ -19,6 +20,9 @@ builder.Services.AddHealthChecks();
 builder.Services.ConfigureHttpJsonOptions(options =>
 {
     options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<PostingStatus>());
+    options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<LanguageProficiency>(allowIntegerValues: false));
+    options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<LanguageSkill>(allowIntegerValues: false));
+    options.SerializerOptions.Converters.Add(new SupportedLanguageJsonConverter());
     options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<JobSitePublicationStatus>());
     options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<ApplicationStatus>());
     options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<ApplicationReviewGroup>());

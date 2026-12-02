@@ -6,6 +6,78 @@ public class ApplicationsTests(TestHarness harness)
 {
     [Trait("Category", "Acceptance")]
     [Theory, CombinatorialData]
+    public async Task ResumeLanguageProficiencyIsStandardized(Channel channel)
+    {
+        await harness.For(ExternalSystems.Stubbed).Through(channel)
+            .Given().Posting().PublishedTo()
+            .And().ResumeAnalysis().FindsLanguage("English", "advanced")
+            .When().ApplyToPosting().WithResume()
+            .Then().ShouldSucceed()
+                .And().ApplicationForPosting("posting")
+                    .EventuallyHasExtractedLanguages(("English", "Advanced"));
+    }
+
+    [Trait("Category", "Acceptance")]
+    [Theory, CombinatorialData]
+    public async Task RecruitersCanReviewResumeLanguageSkillsAndUnmappedProficiency(Channel channel)
+    {
+        await harness.For(ExternalSystems.Stubbed).Through(channel)
+            .Given().Posting().PublishedTo()
+            .And().ResumeAnalysis()
+                .FindsLanguage("English", "Fluent", "Spoken")
+                .FindsLanguage("French", "conversational", "Written")
+                .FindsLanguage("French")
+            .When().ApplyToPosting().WithResume()
+            .Then().ShouldSucceed()
+                .And().ApplicationForPosting("posting")
+                    .EventuallyHasLanguageDetails(
+                        ("English", "Advanced", "Spoken", null),
+                        ("French", null, "Written", "conversational"),
+                        ("French", null, null, null));
+    }
+
+    [Trait("Category", "Acceptance")]
+    [Theory, CombinatorialData]
+    public async Task ResumeAnalysisRetainsOnlySupportedLanguages(Channel channel)
+    {
+        await harness.For(ExternalSystems.Stubbed).Through(channel)
+            .Given().Posting().PublishedTo()
+            .And().ResumeAnalysis()
+                .FindsLanguage("Spanish", "Advanced", "Spoken")
+                .FindsLanguage("français", "débutant", "Written")
+            .When().ApplyToPosting().WithResume()
+            .Then().ShouldSucceed()
+                .And().ApplicationForPosting("posting")
+                    .EventuallyHasLanguageDetails(("French", "Beginner", "Written", null));
+    }
+
+    [Trait("Category", "Acceptance")]
+    [Theory, CombinatorialData]
+    public async Task RecruitersCanReviewLanguagesExtractedFromResumes(Channel channel)
+    {
+        await harness.For(ExternalSystems.Stubbed).Through(channel)
+            .Given().Posting().PublishedTo()
+            .And().ResumeAnalysis().FindsLanguage("English", "Fluent").FindsLanguage("French")
+            .When().ApplyToPosting().WithResume()
+            .Then().ShouldSucceed()
+                .And().ApplicationForPosting("posting")
+                    .EventuallyHasExtractedLanguages(("English", "Advanced"), ("French", null));
+    }
+
+    [Trait("Category", "Acceptance")]
+    [Theory, CombinatorialData]
+    public async Task ResumeAnalysisCanCompleteWithoutFindingLanguages(Channel channel)
+    {
+        await harness.For(ExternalSystems.Stubbed).Through(channel)
+            .Given().Posting().PublishedTo()
+            .And().ResumeAnalysis().FindsNoLanguages()
+            .When().ApplyToPosting().WithResume()
+            .Then().ShouldSucceed()
+                .And().ApplicationForPosting("posting").EventuallyHasExtractedLanguages();
+    }
+
+    [Trait("Category", "Acceptance")]
+    [Theory, CombinatorialData]
     public async Task CandidatesWithoutAnEducationRequirementQualifyAfterExtraction(Channel channel)
     {
         await harness.For(ExternalSystems.Stubbed).Through(channel)

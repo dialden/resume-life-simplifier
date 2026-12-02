@@ -1,5 +1,6 @@
 using DialDen.RLS.Tests.Core.Drivers.RLS.Dtos;
 using Microsoft.Playwright;
+using System.Text.Json;
 
 namespace DialDen.RLS.Tests.Core.Clients.UI.Pages;
 
@@ -39,6 +40,67 @@ public class CreatePostingPage : BasePage
     public Task FillRequiredEducation(string requiredEducation) =>
         _page.GetByLabel("Formation requise", new() { Exact = true }).FillAsync(requiredEducation);
 
+    public async Task<Result<VoidValue, SystemError>> FillLanguageRequirements(LanguageRequirements requirements)
+    {
+        var editor = _page.GetByRole(AriaRole.Region, new() { Name = "Exigences linguistiques", Exact = true });
+        var entries = new List<LanguageRequirementInput>();
+        foreach (var (language, skill, level) in new[]
+        {
+            ("French", "Spoken", requirements.FrenchSpeaking),
+            ("French", "Written", requirements.FrenchWriting),
+            ("English", "Spoken", requirements.EnglishSpeaking),
+            ("English", "Written", requirements.EnglishWriting)
+        })
+        {
+            if (level is not null)
+                entries.Add(new(language, skill, level));
+        }
+        entries.AddRange(requirements.AdditionalRequirements ?? []);
+        var added = new HashSet<(string Language, string Skill)>();
+        foreach (var entry in entries)
+        {
+            var language = entry.Language switch
+            {
+                "French" => "Français",
+                "English" => "Anglais",
+                _ => throw new InvalidOperationException($"Unsupported language: {entry.Language}.")
+            };
+            var skill = entry.Skill switch
+            {
+                "Spoken" => "Parlé",
+                "Written" => "Écrit",
+                _ => throw new InvalidOperationException($"Unsupported language skill: {entry.Skill}.")
+            };
+            await editor.GetByLabel("Langue", new() { Exact = true }).ClickAsync();
+            await _page.GetByRole(AriaRole.Option, new() { Name = language, Exact = true }).ClickAsync();
+            await editor.GetByLabel("Compétence", new() { Exact = true }).ClickAsync();
+            await _page.GetByRole(AriaRole.Option, new() { Name = skill, Exact = true }).ClickAsync();
+            await editor.GetByLabel("Niveau de compétence", new() { Exact = true }).ClickAsync();
+            await _page.GetByRole(AriaRole.Option, new() { Name = entry.Proficiency switch
+            {
+                "Beginner" => "Débutant",
+                "Intermediate" => "Intermédiaire",
+                "Advanced" => "Avancé",
+                _ => throw new ArgumentOutOfRangeException(nameof(requirements), entry.Proficiency, "Unknown language level.")
+            }, Exact = true }).ClickAsync();
+            await _page.GetByRole(AriaRole.Button, new() { Name = "Ajouter une exigence", Exact = true }).ClickAsync();
+            if (!added.Add((entry.Language, entry.Skill)))
+            {
+                var alert = editor.GetByRole(AriaRole.Alert);
+                await alert.WaitForAsync();
+                return Result.Failure<SystemError>(SystemError.Of(await alert.InnerTextAsync()));
+            }
+        }
+        foreach (var removed in requirements.RemovedRequirements ?? [])
+        {
+            var language = removed.Language == "French" ? "Français" : "Anglais";
+            var skill = removed.Skill == "Spoken" ? "Parlé" : "Écrit";
+            await editor.GetByRole(AriaRole.Button, new()
+                { Name = $"Retirer l'exigence {language} {skill}", Exact = true }).ClickAsync();
+        }
+        return Result.Success<SystemError>();
+    }
+
     public async Task<Result<CreatePostingResponse, SystemError>> ClickCreatePosting()
     {
         var response = await _page.RunAndWaitForResponseAsync(
@@ -75,7 +137,9 @@ public class CreatePostingPage : BasePage
             new CreatePostingResponse(createdId, createdTitle, createdStatus)
             {
                 Description = createdPosting.GetProperty("description").GetString()
-                    ?? throw new InvalidOperationException("The API returned no posting description.")
+                    ?? throw new InvalidOperationException("The API returned no posting description."),
+                LanguageRequirements = createdPosting.GetProperty("languageRequirements")
+                    .Deserialize<LanguageRequirements>()
             });
     }
 }
