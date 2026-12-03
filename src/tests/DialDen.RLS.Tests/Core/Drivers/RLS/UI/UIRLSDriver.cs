@@ -66,6 +66,19 @@ public class UIRLSDriver : IRLSDriver
             : await applicants.Value.ReviewEducation(applicationId, overrideMet, note);
     }
 
+    public async Task<Result<VoidValue, SystemError>> ReviewLanguage(
+        int postingId, int applicationId, string language, string skill, bool? overrideMet, string note, int version)
+    {
+        var page = await _uiClient.OpenPosting(postingId);
+        var applications = await page.ReadApplications();
+        if (applications.IsFailure)
+            return Result.Failure<SystemError>(applications.Error);
+        var applicants = _uiClient.DisplayedApplicantsPage(postingId);
+        return applicants.IsFailure
+            ? Result.Failure<SystemError>(applicants.Error)
+            : await applicants.Value.ReviewLanguage(applicationId, language, skill, overrideMet, note);
+    }
+
     public async Task<Result<ComparisonResponse, SystemError>> CompareCandidates(
         int postingId, IReadOnlyList<int> applicationIds)
     {

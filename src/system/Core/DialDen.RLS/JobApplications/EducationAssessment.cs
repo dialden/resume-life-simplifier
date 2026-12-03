@@ -41,5 +41,5 @@ public sealed record EducationAssessment
     }
 
     public Abstractions.Applications.EducationAssessment ToResponse() =>
-        new(OriginalMet, Confidence, Evidence, OverrideMet, Note ?? "");
+        new(OriginalMet, Confidence, Evidence, OverrideMet, Note ?? "", ReviewGroup);
 }

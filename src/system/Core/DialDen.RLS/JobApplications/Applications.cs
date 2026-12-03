@@ -48,14 +48,16 @@ internal sealed class Applications(
 
     public async Task<IReadOnlyList<ApplicationResponse>?> List(int postingId, CancellationToken cancellationToken)
     {
-        if (await postings.FindById(postingId, cancellationToken) is null)
+        var posting = await postings.FindById(postingId, cancellationToken);
+        if (posting is null)
             return null;
         var applications = await archive.List(postingId, cancellationToken);
         return applications.Select(application => new ApplicationResponse(
             application.Id, application.Name, application.Email, application.Source, application.ReferralJobSiteId,
             application.Status, application.ExtractedContacts, application.ExtractedEducation,
-            application.ReviewGroup, application.EducationAssessment, application.ReviewVersion,
-            application.ExtractedLanguages)).ToArray();
+            application.ReviewGroup,
+            application.EducationAssessment, application.ReviewVersion,
+            application.ExtractedLanguages, application.LanguageAssessments)).ToArray();
     }
 
     public async Task<ApplicationResponse?> Find(int postingId, int applicationId, CancellationToken cancellationToken)
@@ -64,8 +66,10 @@ internal sealed class Applications(
         return application is null ? null : new ApplicationResponse(
             application.Id, application.Name, application.Email, application.Source, application.ReferralJobSiteId,
             application.Status, application.ExtractedContacts, application.ExtractedEducation,
-            application.ReviewGroup, application.EducationAssessment?.ToResponse(), application.ReviewVersion,
-            application.ExtractedLanguages);
+            application.ReviewGroup,
+            application.EducationAssessment?.ToResponse(), application.ReviewVersion,
+            application.ExtractedLanguages, application.Status == ApplicationStatus.Ready
+                ? application.LanguageAssessments.Select(assessment => assessment.ToResponse()).ToArray() : null);
     }
 
     public async Task<ResumeResponse?> Resume(int postingId, int applicationId, CancellationToken cancellationToken)

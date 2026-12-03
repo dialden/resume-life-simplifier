@@ -18,7 +18,7 @@ internal sealed class ExtractApplicationInformation(
             ?? throw new InvalidOperationException($"Posting {postingId} was not found.");
         var information = await extraction.Extract(
             application.ResumeFileName, application.Resume, cancellationToken);
-        application.CompleteExtraction(information, posting.RequiredEducation is not null);
+        application.CompleteExtraction(information, posting.RequiredEducation is not null || posting.LanguageRequirements is not null);
         return await archive.Save(application, cancellationToken);
     }
 }

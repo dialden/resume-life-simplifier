@@ -133,6 +133,23 @@ internal sealed class RLSContext(DbContextOptions<RLSContext> options) : DbConte
         });
         application.Navigation(entity => entity.LanguageHistory)
             .HasField("_languageHistory").UsePropertyAccessMode(PropertyAccessMode.Field);
+        application.OwnsMany(entity => entity.LanguageAssessments, assessment =>
+        {
+            assessment.ToTable("application_language_assessments");
+            assessment.WithOwner().HasForeignKey("application_id");
+            assessment.Property<int>("id").HasColumnName("id").UseIdentityByDefaultColumn();
+            assessment.HasKey("id");
+            assessment.Property(value => value.Language).HasColumnName("language").HasConversion<string>();
+            assessment.Property(value => value.Skill).HasColumnName("skill").HasConversion<string>();
+            assessment.Property(value => value.RequiredProficiency).HasColumnName("required_proficiency").HasConversion<string>();
+            assessment.Property(value => value.OriginalMet).HasColumnName("original_met");
+            assessment.Property(value => value.EvidenceIndex).HasColumnName("evidence_index");
+            assessment.Property(value => value.OverrideMet).HasColumnName("override_met");
+            assessment.Property(value => value.Note).HasColumnName("note");
+            assessment.Ignore(value => value.EffectiveMet);
+        });
+        application.Navigation(entity => entity.LanguageAssessments)
+            .HasField("_languageAssessments").UsePropertyAccessMode(PropertyAccessMode.Field);
         application.HasOne<Posting>().WithMany().HasForeignKey(entity => entity.PostingId);
     }
 }

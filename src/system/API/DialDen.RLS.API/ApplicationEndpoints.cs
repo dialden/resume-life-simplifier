@@ -1,4 +1,5 @@
 using DialDen.RLS.Abstractions.Applications;
+using DialDen.RLS.Abstractions.Languages;
 using DialDen.RLS.Localization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -116,6 +117,36 @@ public static class ApplicationEndpoints
             .WithName("ReviewApplicationEducation")
             .WithSummary("Saves the recruiter's education verdict and note.")
             .Accepts<ReviewEducationRequest>("application/json")
+            .Produces(StatusCodes.Status204NoContent)
+            .Produces(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesValidationProblem();
+
+        app.MapPut("/postings/{id:int}/applications/{applicationId:int}/language-review/{language}/{skill}", async Task<IResult> (
+            int id, int applicationId, SupportedLanguage language, LanguageSkill skill, ReviewLanguageRequest request,
+            IReviewApplicationLanguage review, IStringLocalizer<Messages> Localizer, CancellationToken cancellationToken) =>
+        {
+            if (!Enum.IsDefined(language) || !Enum.IsDefined(skill))
+                return TypedResults.NotFound();
+            if (request.Note is null || request.Note.Length > 4000)
+                return TypedResults.ValidationProblem(new Dictionary<string, string[]>
+                {
+                    ["note"] = [Localizer["Api_LanguageReviewInvalidNote"]]
+                });
+            try
+            {
+                return await review.Review(id, applicationId, language, skill, request, cancellationToken)
+                    ? TypedResults.NoContent() : TypedResults.NotFound();
+            }
+            catch (LanguageReviewConflictException)
+            {
+                return TypedResults.Problem(statusCode: StatusCodes.Status409Conflict,
+                    detail: Localizer["Api_LanguageReviewConflict"]);
+            }
+        })
+            .WithName("ReviewApplicationLanguage")
+            .WithSummary("Saves the recruiter's language verdict and note.")
+            .Accepts<ReviewLanguageRequest>("application/json")
             .Produces(StatusCodes.Status204NoContent)
             .Produces(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict)

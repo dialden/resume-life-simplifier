@@ -6,6 +6,27 @@ namespace DialDen.RLS.Tests.Core.Clients.UI.Pages;
 
 public sealed class ApplicantsPage(IPage page)
 {
+    public async Task<Result<VoidValue, SystemError>> ReviewLanguage(
+        int applicationId, string language, string skill, bool? overrideMet, string note)
+    {
+        var review = page.Locator($"[data-application-id='{applicationId}']")
+            .Locator($"[data-language-review='{language}-{skill}']");
+        await review.Locator("summary").ClickAsync(new() { Timeout = 5000 });
+        await review.GetByTestId("language-review-note").FillAsync(note);
+        await review.GetByTestId(overrideMet switch
+        {
+            true => "language-review-met",
+            false => "language-review-not-met",
+            null => "language-review-reset"
+        }).ClickAsync();
+        var saved = review.GetByTestId("language-review-saved");
+        var error = review.GetByTestId("language-review-error");
+        await saved.Or(error).First.WaitForAsync();
+        return await saved.IsVisibleAsync()
+            ? Result.Success<SystemError>()
+            : Result.Failure<SystemError>(SystemError.Of(await error.InnerTextAsync()));
+    }
+
     public async Task<Result<ComparisonResponse, SystemError>> CompareCandidates(IReadOnlyList<int> applicationIds)
     {
         foreach (var id in applicationIds)
@@ -120,11 +141,21 @@ public sealed class ApplicantsPage(IPage page)
             }
             var languages = item.GetByTestId("application-extracted-languages");
             List<ExtractedLanguage>? extractedLanguages = null;
+            List<LanguageCriterionAssessment> languageAssessments = [];
             if (await languages.CountAsync() != 0)
             {
                 extractedLanguages = [];
                 foreach (var entry in await languages.GetByTestId("extracted-language-entry").AllAsync())
                 {
+                    var entryIndex = extractedLanguages.Count;
+                    foreach (var match in await entry.GetByTestId("language-criterion-match").AllAsync())
+                    {
+                        languageAssessments.Add(new(
+                            await match.GetAttributeAsync("data-language") ?? "",
+                            await match.GetAttributeAsync("data-skill") ?? "",
+                            await match.GetAttributeAsync("data-proficiency") ?? "",
+                            true, [entryIndex]));
+                    }
                     var language = await ReadContact(entry, "language-name")
                         ?? throw new InvalidOperationException("An extracted language has no name.");
                     var proficiency = await ReadContact(entry, "language-proficiency");
@@ -149,6 +180,20 @@ public sealed class ApplicantsPage(IPage page)
                 }
             }
             var confidenceText = await item.GetAttributeAsync("data-education-confidence");
+            var displayedLanguageAssessments = new List<LanguageCriterionAssessment>();
+            foreach (var review in await item.Locator("[data-language-review]").AllAsync())
+            {
+                var language = await review.GetAttributeAsync("data-language") ?? "";
+                var skill = await review.GetAttributeAsync("data-skill") ?? "";
+                var evidenceIndexes = languageAssessments.Where(match => match.Language == language && match.Skill == skill)
+                    .SelectMany(match => match.EvidenceIndexes).ToArray();
+                displayedLanguageAssessments.Add(new(language, skill,
+                    await review.GetAttributeAsync("data-proficiency") ?? "",
+                    bool.TryParse(await review.GetAttributeAsync("data-original"), out var originalMet) ? originalMet : null,
+                    evidenceIndexes,
+                    bool.TryParse(await review.GetAttributeAsync("data-override"), out var overridden) ? overridden : null,
+                    await review.GetAttributeAsync("data-note") ?? ""));
+            }
             var assessment = confidenceText is null ? null : new EducationAssessment(
                 bool.TryParse(await item.GetAttributeAsync("data-education-original"), out var original) ? original : null,
                 double.Parse(confidenceText, CultureInfo.InvariantCulture),
@@ -166,7 +211,7 @@ public sealed class ApplicantsPage(IPage page)
                 await item.GetAttributeAsync("data-review-group"), assessment,
                 int.Parse(await item.GetAttributeAsync("data-review-version")
                     ?? throw new InvalidOperationException("The application has no review version."),
-                    CultureInfo.InvariantCulture), extractedLanguages));
+                    CultureInfo.InvariantCulture), extractedLanguages, displayedLanguageAssessments));
         }
         return Result<IReadOnlyList<ApplicationResponse>, SystemError>.Success(applications);
     }

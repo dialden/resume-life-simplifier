@@ -92,10 +92,12 @@ review and does not affect candidate grouping or rejection.
 
 ## Candidate comparison
 
-The applicants page groups candidates by résumé processing and education
-assessment. After résumé extraction, the worker compares extracted education
-against the posting's education requirement. If no requirement is specified,
-the candidate is ready without a comparison. Missing education, uncertain verdicts,
+The applicants page groups candidates by résumé processing and their education
+and language assessments. After résumé extraction, the worker compares extracted
+education and language skills against the posting's requirements. If no
+requirements are specified, the candidate is ready without a comparison.
+Language assessments compare the stated proficiency for each required language
+and skill; missing or ambiguous information requires human verification. Missing education, uncertain verdicts,
 and positive assessments below 85% confidence require human verification. The model's confidence is
 an indication for review, not a calibrated probability or hiring decision.
 An explicit verdict that the requirement is not met is grouped under
@@ -108,10 +110,10 @@ database migration.
 
 Select two to four ready candidates to compare their assessments. Recruiters
 can inspect the extracted information, download résumés, and save notes or
-override and restore education verdicts. Notes and overrides are persisted;
+override and restore education and language verdicts. Notes and overrides are persisted;
 selection is local to the page. Failed extraction or comparison remains visible
 separately. Existing extracted applications with a requirement are queued for
-comparison by the database migration.
+comparison by the database migration, preserving existing education reviews.
 
 # Contribute
 ## Software requirements

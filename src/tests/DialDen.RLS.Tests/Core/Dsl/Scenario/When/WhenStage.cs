@@ -26,6 +26,7 @@ public sealed class WhenStage
 
     public WhenResumeAnalysisCompletes ResumeAnalysisCompletes() => new(_app, _scenario, _setup);
     public WhenReviewEducation ReviewEducation() => new(_app, _scenario, _setup);
+    public WhenReviewLanguage ReviewLanguage(string language, string skill) => new(_app, _scenario, _setup, language, skill);
     public WhenCompareCandidates CompareCandidates(params string[] names) => new(_app, _scenario, _setup, names);
 
     public WhenListPostings ListPostings() => new(_app, _scenario, _setup);

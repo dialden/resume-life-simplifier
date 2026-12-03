@@ -257,9 +257,10 @@ else
                                 else
                                 {
                                     <ul class="applicant-education-list">
-                                        @foreach (var entry in languages)
+                                        @foreach (var (entry, index) in languages.Select((entry, index) => (entry, index)))
                                         {
-                                            <li data-testid="extracted-language-entry">
+                                            var matches = (application.LanguageAssessments ?? []).Where(assessment => assessment.Met is true && assessment.OverrideMet is not false && assessment.EvidenceIndexes.Contains(index)).ToArray();
+                                            <li class="@(matches.Length > 0 ? "applicant-entry--met" : null)" data-testid="extracted-language-entry">
                                                 <dl class="applicant-fields applicant-education-fields">
                                                     <div>
                                                         <dt>@Localizer["Applications_Language"]</dt>
@@ -292,6 +293,14 @@ else
                                                         </div>
                                                     }
                                                 </dl>
+                                                @foreach (var match in matches)
+                                                {
+                                                    <p class="applicant-criterion-match" data-testid="language-criterion-match"
+                                                       data-language="@match.Language" data-skill="@match.Skill" data-proficiency="@match.RequiredProficiency">
+                                                        <MudIcon Icon="@Icons.Material.Outlined.CheckCircle" Size="Size.Small" />
+                                                        @Localizer["Applicants_LanguageCriterionMet", Localizer[$"Language_{match.Language}"], Localizer[$"LanguageSkill_{match.Skill}"], Localizer[$"LanguageProficiency_{match.RequiredProficiency}"]]
+                                                    </p>
+                                                }
                                             </li>
                                         }
                                     </ul>
@@ -299,6 +308,56 @@ else
                             </section>
                         }
                     </section>
+                    @if (application.LanguageAssessments is { Count: > 0 } languageAssessments)
+                    {
+                        <section class="applicant-language-reviews" aria-labelledby="@($"language-review-heading-{application.Id}")">
+                            <h4 id="@($"language-review-heading-{application.Id}")">@Localizer["Applicants_LanguageReviewHeading"]</h4>
+                            @foreach (var assessment in languageAssessments)
+                            {
+                                var key = LanguageKey(application, assessment);
+                                var verdict = assessment.OverrideMet ?? assessment.Met;
+                                var languageGroup = verdict is true ? ApplicationReviewGroup.Qualified : verdict is false ? ApplicationReviewGroup.Disqualified : ApplicationReviewGroup.Verify;
+                                <details class="comparison-evidence applicant-review" data-language-review="@($"{assessment.Language}-{assessment.Skill}")"
+                                         data-language="@assessment.Language" data-skill="@assessment.Skill" data-proficiency="@assessment.RequiredProficiency"
+                                         data-original="@NullableVerdict(assessment.Met)" data-override="@NullableVerdict(assessment.OverrideMet)"
+                                         data-note="@assessment.Note" open="@_openLanguageReviews.Contains(key)">
+                                    <summary @onclick="@(() => ToggleLanguageReview(key))" @onclick:preventDefault>
+                                        <span class="comparison-verdict @GroupIconClass(languageGroup)">@Localizer[verdict is true ? "Comparison_Met" : verdict is false ? "Comparison_NotMet" : "Comparison_Verify"]</span>
+                                        <span class="comparison-evidence-link">@Localizer["Applicants_LanguageCriterion", Localizer[$"Language_{assessment.Language}"], Localizer[$"LanguageSkill_{assessment.Skill}"], Localizer[$"LanguageProficiency_{assessment.RequiredProficiency}"]]</span>
+                                    </summary>
+                                    <div class="comparison-evidence-body">
+                                        @if (assessment.OverrideMet is not null)
+                                        {
+                                            <p class="comparison-override-label">@Localizer["Comparison_Overridden"]</p>
+                                        }
+                                        <p class="comparison-evidence-label">@Localizer["Applicants_OriginalVerdict", Localizer[assessment.Met is true ? "Comparison_Met" : assessment.Met is false ? "Comparison_NotMet" : "Comparison_Verify"]]</p>
+                                        <MudTextField T="string" Label="@Localizer["Comparison_NoteLabel", application.Name, Localizer["Applicants_LanguageReviewHeading"]]"
+                                                      Variant="Variant.Outlined" Lines="2" Immediate="true" MaxLength="4000"
+                                                      Disabled="@_savingLanguage.Contains(key)" data-testid="language-review-note"
+                                                      Value="@LanguageNote(key, assessment)" ValueChanged="@((string note) => SetLanguageNote(application, key, note))" />
+                                        <div class="comparison-override-actions">
+                                            <MudButton data-testid="language-review-met" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary"
+                                                       Disabled="@_savingLanguage.Contains(key)" OnClick="@(() => SaveLanguageReview(application, assessment, true))">@Localizer["Comparison_MarkMet"]</MudButton>
+                                            <MudButton data-testid="language-review-not-met" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary"
+                                                       Disabled="@_savingLanguage.Contains(key)" OnClick="@(() => SaveLanguageReview(application, assessment, false))">@Localizer["Comparison_MarkNotMet"]</MudButton>
+                                            <MudButton data-testid="language-review-reset" Size="Size.Small" Variant="Variant.Text"
+                                                       Disabled="@_savingLanguage.Contains(key)" OnClick="@(() => SaveLanguageReview(application, assessment, null))">@Localizer["Comparison_ResetVerdict"]</MudButton>
+                                            <MudButton data-testid="language-review-save-note" Size="Size.Small" Variant="Variant.Text" Color="Color.Primary"
+                                                       Disabled="@_savingLanguage.Contains(key)" OnClick="@(() => SaveLanguageReview(application, assessment, assessment.OverrideMet))">@Localizer["Applicants_SaveNote"]</MudButton>
+                                        </div>
+                                        @if (_savedLanguage.Contains(key))
+                                        {
+                                            <p data-testid="language-review-saved" role="status">@Localizer["Applicants_ReviewSaved"]</p>
+                                        }
+                                        @if (_languageSaveErrors.Contains(key))
+                                        {
+                                            <MudAlert data-testid="language-review-error" Severity="Severity.Error" role="alert">@Localizer["Applicants_ReviewSaveError"]</MudAlert>
+                                        }
+                                    </div>
+                                </details>
+                            }
+                        </section>
+                    }
                     @if (application.EducationAssessment is not null)
                     {
                         @EducationReview(application)
@@ -370,6 +429,7 @@ else
     private IReadOnlyList<ApplicationResponse>? _applications;
     private Link? _resumeLink;
     private Link? _reviewLink;
+    private Link? _languageReviewLink;
     private string? _applicationsHref;
     private Func<string>? _error;
     private CancellationTokenSource? _pageCancellation;
@@ -384,6 +444,12 @@ else
     private readonly HashSet<int> _saveErrors = [];
     private readonly HashSet<int> _openReviews = [];
     private readonly HashSet<int> _openDetails = [];
+    private readonly Dictionary<(int Id, string Language, string Skill), string> _languageNotes = [];
+    private readonly Dictionary<(int Id, string Language, string Skill), int> _languageDraftVersions = [];
+    private readonly HashSet<(int Id, string Language, string Skill)> _savingLanguage = [];
+    private readonly HashSet<(int Id, string Language, string Skill)> _savedLanguage = [];
+    private readonly HashSet<(int Id, string Language, string Skill)> _languageSaveErrors = [];
+    private readonly HashSet<(int Id, string Language, string Skill)> _openLanguageReviews = [];
     private static readonly ApplicationReviewGroup[] ReviewGroups =
     [
         ApplicationReviewGroup.Qualified, ApplicationReviewGroup.Verify, ApplicationReviewGroup.Disqualified,
@@ -404,6 +470,7 @@ else
         _applications = null;
         _resumeLink = null;
         _reviewLink = null;
+        _languageReviewLink = null;
         _applicationsHref = null;
         _selected.Clear();
         _notes.Clear();
@@ -412,6 +479,11 @@ else
         _saveErrors.Clear();
         _openReviews.Clear();
         _openDetails.Clear();
+        _languageNotes.Clear();
+        _languageDraftVersions.Clear();
+        _savedLanguage.Clear();
+        _languageSaveErrors.Clear();
+        _openLanguageReviews.Clear();
         _showMatrix = false;
         _error = null;
         _liveUpdatesUnavailable = false;
@@ -423,7 +495,8 @@ else
             var applicationsLink = entryPoint.Links.SingleOrDefault(link => link is { Rel: "list-applications", Method: "GET" });
             var resumeLink = entryPoint.Links.SingleOrDefault(link => link is { Rel: "download-resume", Method: "GET" });
             var reviewLink = entryPoint.Links.SingleOrDefault(link => link is { Rel: "review-education", Method: "PUT" });
-            if (postingLink is null || applicationsLink is null || resumeLink is null || reviewLink is null)
+            var languageReviewLink = entryPoint.Links.SingleOrDefault(link => link is { Rel: "review-language", Method: "PUT" });
+            if (postingLink is null || applicationsLink is null || resumeLink is null || reviewLink is null || languageReviewLink is null)
             {
                 _error = () => Localizer["Applications_LoadError"];
                 return;
@@ -446,6 +519,7 @@ else
             _applications = applications;
             _resumeLink = resumeLink;
             _reviewLink = reviewLink;
+            _languageReviewLink = languageReviewLink;
             _applicationsHref = applicationsHref;
             _observation = Observe(applicationsHref, token);
         }
@@ -565,6 +639,61 @@ else
     private static string? OriginalAttribute(EducationAssessment? assessment) =>
         assessment?.OriginalMet is { } verdict ? verdict ? "true" : "false" : null;
 
+    private static string? NullableVerdict(bool? verdict) => verdict is { } value ? value ? "true" : "false" : null;
+
+    private static (int Id, string Language, string Skill) LanguageKey(ApplicationResponse application, LanguageCriterionAssessment assessment) =>
+        (application.Id, assessment.Language.ToString(), assessment.Skill.ToString());
+
+    private string LanguageNote((int Id, string Language, string Skill) key, LanguageCriterionAssessment assessment) =>
+        _languageNotes.TryGetValue(key, out var note) ? note : assessment.Note;
+
+    private void ToggleLanguageReview((int Id, string Language, string Skill) key)
+    {
+        if (!_openLanguageReviews.Add(key)) _openLanguageReviews.Remove(key);
+    }
+
+    private void SetLanguageNote(ApplicationResponse application, (int Id, string Language, string Skill) key, string note)
+    {
+        _languageDraftVersions.TryAdd(key, application.ReviewVersion);
+        _languageNotes[key] = note;
+        _savedLanguage.Remove(key);
+    }
+
+    private async Task SaveLanguageReview(ApplicationResponse application, LanguageCriterionAssessment assessment, bool? verdict)
+    {
+        var key = LanguageKey(application, assessment);
+        if (!_savingLanguage.Add(key)) return;
+        var token = _pageCancellation?.Token ?? throw new InvalidOperationException("The applicants page is not active.");
+        _savedLanguage.Remove(key);
+        _languageSaveErrors.Remove(key);
+        try
+        {
+            var link = _languageReviewLink ?? throw new InvalidOperationException("The language review action was not loaded.");
+            var href = link.Href.Replace("{id}", Id.ToString(CultureInfo.InvariantCulture))
+                .Replace("{applicationId}", application.Id.ToString(CultureInfo.InvariantCulture))
+                .Replace("{language}", assessment.Language.ToString()).Replace("{skill}", assessment.Skill.ToString());
+            var version = _languageDraftVersions.GetValueOrDefault(key, application.ReviewVersion);
+            using var response = await Api.PutAsJsonAsync(href, new ReviewLanguageRequest(verdict, LanguageNote(key, assessment), version), token);
+            response.EnsureSuccessStatusCode();
+            var applicationsHref = _applicationsHref ?? throw new InvalidOperationException("The applications action was not loaded.");
+            _applications = await Api.GetFromJsonAsync<ApplicationResponse[]>(applicationsHref, ApiJsonSerializerOptions.Default, token)
+                ?? throw new JsonException("The API returned no applications.");
+            _languageNotes.Remove(key);
+            _languageDraftVersions.Remove(key);
+            _savedLanguage.Add(key);
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+        catch (Exception exception) when (exception is HttpRequestException or JsonException)
+        {
+            Logger.LogWarning(exception, "Could not save language review for application {ApplicationId}.", application.Id);
+            _languageSaveErrors.Add(key);
+        }
+        finally
+        {
+            _savingLanguage.Remove(key);
+        }
+    }
+
     private void Select(int applicationId, bool selected)
     {
         if (selected) _selected.Add(applicationId);
@@ -589,8 +718,8 @@ else
 
     private RenderFragment EducationReview(ApplicationResponse application) => @<details class="comparison-evidence applicant-review" data-testid="education-review-details" open="@_openReviews.Contains(application.Id)">
         <summary @onclick="@(() => ToggleReview(application.Id))" @onclick:preventDefault>
-            <span class="comparison-verdict @GroupIconClass(application.ReviewGroup)">
-                @Localizer[$"Applicants_Group_{application.ReviewGroup}"]
+            <span class="comparison-verdict @GroupIconClass(application.EducationAssessment?.ReviewGroup ?? ApplicationReviewGroup.Verify)">
+                @Localizer[$"Applicants_Group_{application.EducationAssessment?.ReviewGroup ?? ApplicationReviewGroup.Verify}"]
             </span>
             <span class="comparison-evidence-link">@Localizer["Comparison_ViewAssessment"]</span>
         </summary>

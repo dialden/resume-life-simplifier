@@ -60,6 +60,17 @@ public sealed class ApplicationSubmissionVerification(
         }
     }
 
+    public async Task EventuallyShowsLanguageRequirementMetBy(
+        ApplicationResponse application, string language, string skill, string proficiency, int entryIndex)
+    {
+        var current = await WaitForEducationAssessment(application);
+        var assessment = current.LanguageAssessments.ShouldNotBeNull()
+            .Single(item => item.Language == language && item.Skill == skill);
+        assessment.RequiredProficiency.ShouldBe(proficiency);
+        assessment.Met.ShouldBe(true);
+        assessment.EvidenceIndexes.ShouldContain(entryIndex);
+    }
+
     public async Task EventuallyHasFailedExtraction(ApplicationResponse application)
     {
         var elapsed = Stopwatch.StartNew();

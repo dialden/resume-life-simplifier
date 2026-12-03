@@ -27,6 +27,7 @@ public class RLSDsl
 
     public CompleteResumeAnalysis CompleteResumeAnalysis() => _useCaseFactory.Create<CompleteResumeAnalysis>();
     public ReviewEducation ReviewEducation() => _useCaseFactory.Create<ReviewEducation>();
+    public ReviewLanguage ReviewLanguage() => _useCaseFactory.Create<ReviewLanguage>();
     public CompareCandidates CompareCandidates() => _useCaseFactory.Create<CompareCandidates>();
 
     public ListPostings ListPostings() => _useCaseFactory.Create<ListPostings>();

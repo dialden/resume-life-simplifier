@@ -10,4 +10,5 @@ public sealed record ApplicationSummary(
     ApplicationReviewGroup ReviewGroup,
     Abstractions.Applications.EducationAssessment? EducationAssessment,
     int ReviewVersion,
-    IReadOnlyList<ExtractedLanguage>? ExtractedLanguages);
+    IReadOnlyList<ExtractedLanguage>? ExtractedLanguages,
+    IReadOnlyList<LanguageCriterionAssessment>? LanguageAssessments);

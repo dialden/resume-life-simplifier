@@ -54,6 +54,14 @@ public sealed class ThenApplication<TResponse, TVerification>
         return this;
     }
 
+    public ThenApplication<TResponse, TVerification> EventuallyShowsLanguageRequirementMetBy(
+        string language, string skill, string proficiency, int entryIndex)
+    {
+        _checks.Add((submission, application) =>
+            submission.EventuallyShowsLanguageRequirementMetBy(application, language, skill, proficiency, entryIndex));
+        return this;
+    }
+
     public ThenApplication<TResponse, TVerification> HasEmail(string email)
     {
         _checks.Add((_, application) =>

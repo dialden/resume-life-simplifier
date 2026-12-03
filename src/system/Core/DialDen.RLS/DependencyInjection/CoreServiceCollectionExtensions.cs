@@ -25,6 +25,7 @@ public static class CoreServiceCollectionExtensions
         services.AddScoped<IRecordInformationExtractionFailure, RecordInformationExtractionFailure>();
         services.AddScoped<ICompareApplication, CompareApplication>();
         services.AddScoped<IReviewApplicationEducation, ReviewApplicationEducation>();
+        services.AddScoped<IReviewApplicationLanguage, ReviewApplicationLanguage>();
 
         return services;
     }

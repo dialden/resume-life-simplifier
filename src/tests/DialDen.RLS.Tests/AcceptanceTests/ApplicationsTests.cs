@@ -103,6 +103,138 @@ public class ApplicationsTests(TestHarness harness)
 
     [Trait("Category", "Acceptance")]
     [Theory, CombinatorialData]
+    public async Task CandidatesWithInsufficientLanguageProficiencyDoNotMeetTheRequirement(Channel channel)
+    {
+        await harness.For(ExternalSystems.Stubbed).Through(channel)
+            .Given().Posting().WithLanguageRequirements(englishSpeaking: "Advanced").PublishedTo()
+            .And().ResumeAnalysis().FindsLanguage("English", "Beginner", "Spoken")
+            .When().ApplyToPosting().WithResume()
+            .Then().ShouldSucceed()
+                .And().ApplicationForPosting("posting").EventuallyIsInReviewGroup("Disqualified");
+    }
+
+    [Trait("Category", "Acceptance")]
+    [Theory, CombinatorialData]
+    public async Task CandidatesMeetingLanguageRequirementsQualify(Channel channel)
+    {
+        await harness.For(ExternalSystems.Stubbed).Through(channel)
+            .Given().Posting().WithLanguageRequirements(englishSpeaking: "Intermediate").PublishedTo()
+            .And().ResumeAnalysis().FindsLanguage("English", "Advanced", "Spoken")
+            .When().ApplyToPosting().WithResume()
+            .Then().ShouldSucceed()
+                .And().ApplicationForPosting("posting").EventuallyIsInReviewGroup("Qualified");
+    }
+
+    [Trait("Category", "Acceptance")]
+    [Theory, CombinatorialData]
+    public async Task MetLanguageRequirementIsLinkedToTheSupportingResumeEntry(Channel channel)
+    {
+        await harness.For(ExternalSystems.Stubbed).Through(channel)
+            .Given().Posting().WithLanguageRequirements(englishSpeaking: "Intermediate").PublishedTo()
+            .And().ResumeAnalysis().FindsLanguage("French", "Advanced", "Written")
+                .FindsLanguage("English", "Advanced", "Spoken")
+            .When().ApplyToPosting().WithResume()
+            .Then().ShouldSucceed()
+                .And().ApplicationForPosting("posting")
+                    .EventuallyShowsLanguageRequirementMetBy("English", "Spoken", "Intermediate", 1);
+    }
+
+    [Trait("Category", "Acceptance")]
+    [Theory, CombinatorialData]
+    public async Task LanguageWithoutAnIdentifiedSkillRequiresVerification(Channel channel)
+    {
+        await harness.For(ExternalSystems.Stubbed).Through(channel)
+            .Given().Posting().WithLanguageRequirements(englishSpeaking: "Advanced").PublishedTo()
+            .And().ResumeAnalysis().FindsLanguage("English", "Advanced")
+            .When().ApplyToPosting().WithResume()
+            .Then().ShouldSucceed()
+                .And().ApplicationForPosting("posting").EventuallyIsInReviewGroup("Verify");
+    }
+
+    [Trait("Category", "Acceptance")]
+    [Theory, CombinatorialData]
+    public async Task MissingLanguageInformationRequiresVerification(Channel channel)
+    {
+        await harness.For(ExternalSystems.Stubbed).Through(channel)
+            .Given().Posting().WithLanguageRequirements(frenchWriting: "Advanced").PublishedTo()
+            .And().ResumeAnalysis().FindsNoLanguages()
+            .When().ApplyToPosting().WithResume()
+            .Then().ShouldSucceed()
+                .And().ApplicationForPosting("posting").EventuallyIsInReviewGroup("Verify");
+    }
+
+    [Trait("Category", "Acceptance")]
+    [Theory, CombinatorialData]
+    public async Task EachRequiredLanguageSkillAffectsTheReviewGroup(Channel channel)
+    {
+        await harness.For(ExternalSystems.Stubbed).Through(channel)
+            .Given().Posting().WithLanguageRequirements(englishSpeaking: "Intermediate", frenchWriting: "Advanced").PublishedTo()
+            .And().ResumeAnalysis().FindsLanguage("English", "Advanced", "Spoken")
+                .FindsLanguage("French", "Beginner", "Written")
+            .When().ApplyToPosting().WithResume()
+            .Then().ShouldSucceed()
+                .And().ApplicationForPosting("posting").EventuallyIsInReviewGroup("Disqualified");
+    }
+
+    [Trait("Category", "Acceptance")]
+    [Theory, CombinatorialData]
+    public async Task LanguageRequirementRemainsUnmetWhenEducationIsMet(Channel channel)
+    {
+        await harness.For(ExternalSystems.Stubbed).Through(channel)
+            .Given().Posting().WithRequiredEducation("Bachelor's degree")
+                .WithLanguageRequirements(englishSpeaking: "Advanced").PublishedTo()
+            .And().ResumeAnalysis().FindsEducation(qualification: "Bachelor of Science")
+                .FindsLanguage("English", "Beginner", "Spoken")
+                .AssessesEducation(true, 0.95, "Bachelor of Science")
+            .When().ApplyToPosting().WithResume()
+            .Then().ShouldSucceed()
+                .And().ApplicationForPosting("posting").EventuallyIsInReviewGroup("Disqualified");
+    }
+
+    [Trait("Category", "Acceptance")]
+    [Theory, CombinatorialData]
+    public async Task RecruitersCanOverrideAnUnmetLanguageAssessment(Channel channel)
+    {
+        await harness.For(ExternalSystems.Stubbed).Through(channel)
+            .Given().Posting().WithLanguageRequirements(englishSpeaking: "Advanced").PublishedTo()
+            .And().ResumeAnalysis().FindsLanguage("English", "Beginner", "Spoken")
+            .And().Application()
+            .When().ReviewLanguage("English", "Spoken").MarkMet().WithNote("Proficiency verified")
+            .Then().ShouldSucceed()
+                .And().LanguageReview().IsSaved("Qualified", true, "Proficiency verified");
+    }
+
+    [Trait("Category", "Acceptance")]
+    [Theory, CombinatorialData]
+    public async Task RecruitersCanMarkALanguageRequirementUnmet(Channel channel)
+    {
+        await harness.For(ExternalSystems.Stubbed).Through(channel)
+            .Given().Posting().WithLanguageRequirements(englishSpeaking: "Intermediate").PublishedTo()
+            .And().ResumeAnalysis().FindsLanguage("English", "Advanced", "Spoken")
+            .And().Application()
+            .When().ReviewLanguage("English", "Spoken").MarkNotMet().WithNote("Skill needs improvement")
+            .Then().ShouldSucceed()
+                .And().LanguageReview().IsSaved("Disqualified", false, "Skill needs improvement");
+    }
+
+    [Trait("Category", "Acceptance")]
+    [Theory, CombinatorialData]
+    public async Task OverridingLanguageDoesNotOverrideUnmetEducation(Channel channel)
+    {
+        await harness.For(ExternalSystems.Stubbed).Through(channel)
+            .Given().Posting().WithRequiredEducation("Bachelor's degree")
+                .WithLanguageRequirements(englishSpeaking: "Advanced").PublishedTo()
+            .And().ResumeAnalysis().FindsEducation(qualification: "High school diploma")
+                .FindsLanguage("English", "Beginner", "Spoken")
+                .AssessesEducation(false, 0.95, null)
+            .And().Application()
+            .When().ReviewLanguage("English", "Spoken").MarkMet().WithNote("Proficiency verified")
+            .Then().ShouldSucceed()
+                .And().LanguageReview().IsSaved("Disqualified", true, "Proficiency verified");
+    }
+
+    [Trait("Category", "Acceptance")]
+    [Theory, CombinatorialData]
     public async Task CandidatesAreGroupedByEducationAssessment(
         Channel channel,
         [CombinatorialValues(true, false)] bool met)

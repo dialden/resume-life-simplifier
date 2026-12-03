@@ -15,12 +15,15 @@ internal sealed class CompareApplication(
             return false;
         var posting = await postings.FindById(postingId, cancellationToken)
             ?? throw new InvalidOperationException($"Posting {postingId} was not found.");
-        var requirement = posting.RequiredEducation
-            ?? throw new InvalidOperationException($"Posting {postingId} has no education requirement.");
-        var education = application.ExtractedEducation
-            ?? throw new InvalidOperationException($"Application {applicationId} has no extracted education.");
-        var assessment = await comparison.Compare(requirement, education, cancellationToken);
-        application.CompleteComparison(assessment.Met, assessment.Confidence, assessment.Evidence);
+        EducationComparisonResult? educationAssessment = null;
+        if (posting.RequiredEducation is { } requirement && application.EducationAssessment is null)
+        {
+            var education = application.ExtractedEducation
+                ?? throw new InvalidOperationException($"Application {applicationId} has no extracted education.");
+            educationAssessment = await comparison.Compare(requirement, education, cancellationToken);
+        }
+        var languages = LanguageRequirementsAssessment.Assess(posting.LanguageRequirements, application.ExtractedLanguages);
+        application.CompleteComparison(educationAssessment, languages);
         return await applications.Save(application, cancellationToken);
     }
 

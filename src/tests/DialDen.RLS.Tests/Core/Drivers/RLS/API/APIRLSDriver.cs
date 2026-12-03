@@ -36,6 +36,10 @@ public class APIRLSDriver : IRLSDriver
         int postingId, int applicationId, bool? overrideMet, string note, int version) =>
         _apiClient.Applications.ReviewEducation(postingId, applicationId, overrideMet, note, version);
 
+    public Task<Result<VoidValue, SystemError>> ReviewLanguage(
+        int postingId, int applicationId, string language, string skill, bool? overrideMet, string note, int version) =>
+        _apiClient.Applications.ReviewLanguage(postingId, applicationId, language, skill, overrideMet, note, version);
+
     public async Task<Result<ComparisonResponse, SystemError>> CompareCandidates(
         int postingId, IReadOnlyList<int> applicationIds)
     {

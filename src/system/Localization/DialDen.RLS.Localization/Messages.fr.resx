@@ -669,6 +669,11 @@
   <data name="Applications_LanguageSkill" xml:space="preserve"><comment>UI text</comment><value>Compétence</value></data>
   <data name="Applications_OriginalLanguageProficiency" xml:space="preserve"><comment>UI text</comment><value>Niveau indiqué</value></data>
   <data name="Language_English" xml:space="preserve"><comment>UI text</comment><value>Anglais</value></data>
+  <data name="Applicants_LanguageCriterionMet" xml:space="preserve"><comment>UI text</comment><value>Exigence satisfaite : {0}, {1}, {2}</value></data>
+  <data name="Applicants_LanguageCriterion" xml:space="preserve"><comment>UI text</comment><value>{0}, {1}, {2}</value></data>
+  <data name="Applicants_LanguageReviewHeading" xml:space="preserve"><comment>UI text</comment><value>Exigences linguistiques</value></data>
+  <data name="Api_LanguageReviewInvalidNote" xml:space="preserve"><comment>API message: ReviewApplicationLanguage</comment><value>Fournissez une note d'au plus 4000 caractères.</value></data>
+  <data name="Api_LanguageReviewConflict" xml:space="preserve"><comment>API message: ReviewApplicationLanguage</comment><value>La candidature a changé ou l'évaluation linguistique n'est pas disponible. Actualisez et réessayez.</value></data>
   <data name="Language_French" xml:space="preserve"><comment>UI text</comment><value>Français</value></data>
   <data name="LanguageSkill_Spoken" xml:space="preserve"><comment>UI text</comment><value>Parlé</value></data>
   <data name="LanguageSkill_Written" xml:space="preserve"><comment>UI text</comment><value>Écrit</value></data>

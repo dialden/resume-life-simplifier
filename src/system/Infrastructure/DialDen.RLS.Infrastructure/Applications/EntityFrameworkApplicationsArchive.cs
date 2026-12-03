@@ -33,7 +33,8 @@ internal sealed class EntityFrameworkApplicationsArchive(RLSContext context) : I
                 Languages = item.LanguageHistory.OrderBy(entry => entry.Position)
                     .Select(entry => new ExtractedLanguage(
                         entry.Language, entry.Proficiency, entry.Skill, entry.OriginalProficiency)).ToArray(),
-                Assessment = item.EducationAssessment
+                Assessment = item.EducationAssessment,
+                LanguageAssessments = item.LanguageAssessments.ToArray()
             })
             .ToArrayAsync(cancellationToken);
         return applications.Select(item => new ApplicationSummary(
@@ -44,9 +45,10 @@ internal sealed class EntityFrameworkApplicationsArchive(RLSContext context) : I
                     item.ExtractedPostalAddress, item.ExtractedLinkedInUrl) : null,
             item.Status is ApplicationStatus.AwaitingComparison or ApplicationStatus.ComparisonFailed or ApplicationStatus.Ready
                 ? item.Education : null,
-            Application.GroupFor(item.Status, item.Assessment), item.Assessment?.ToResponse(), item.ReviewVersion,
+            Application.GroupFor(item.Status, item.Assessment, item.LanguageAssessments), item.Assessment?.ToResponse(), item.ReviewVersion,
             item.Status is ApplicationStatus.AwaitingComparison or ApplicationStatus.ComparisonFailed or ApplicationStatus.Ready
-                ? item.Languages : null)).ToArray();
+                ? item.Languages : null,
+            item.Status == ApplicationStatus.Ready ? item.LanguageAssessments.Select(assessment => assessment.ToResponse()).ToArray() : null)).ToArray();
     }
 
     public async Task<Application?> Find(int postingId, int applicationId, CancellationToken cancellationToken)
