@@ -246,7 +246,7 @@ else
                                                         <MudIcon Icon="@Icons.Material.Outlined.CheckCircle" Size="Size.Small" />
                                                         @Localizer["Applicants_EducationCriterionMet", _posting.RequiredEducation ?? ""]
                                                     </p>
-                                                    @EducationReview(application, true)
+                                                    @EducationReview(application)
                                                 }
                                             </li>
                                         }
@@ -311,7 +311,7 @@ else
                                                         <MudIcon Icon="@(match.ReviewGroup == ApplicationReviewGroup.Qualified ? Icons.Material.Outlined.CheckCircle : Icons.Material.Outlined.WarningAmber)" Size="Size.Small" />
                                                         @Localizer[match.ReviewGroup == ApplicationReviewGroup.Qualified ? "Applicants_LanguageCriterionMet" : "Applicants_LanguageCriterionVerify", Localizer[$"Language_{match.Language}"], Localizer[$"LanguageSkill_{match.Skill}"], Localizer[$"LanguageProficiency_{match.RequiredProficiency}"]]
                                                     </p>
-                                                    @LanguageReview(application, match, true)
+                                                    @LanguageReview(application, match)
                                                 }
                                             </li>
                                         }
@@ -700,26 +700,35 @@ else
             && application.ExtractedLanguages is { } languages
             && assessment.EvidenceIndexes.Any(index => index >= 0 && index < languages.Count);
 
-    private RenderFragment LanguageReview(ApplicationResponse application, LanguageCriterionAssessment assessment, bool linked = false)
+    private RenderFragment LanguageReview(ApplicationResponse application, LanguageCriterionAssessment assessment)
     {
         var key = LanguageKey(application, assessment);
         var languageGroup = assessment.ReviewGroup;
-        return @<details class="comparison-evidence applicant-review" data-language-review="@($"{assessment.Language}-{assessment.Skill}")"
+        var isOpen = _openLanguageReviews.Contains(key);
+        var bodyId = $"language-review-body-{application.Id}-{assessment.Language}-{assessment.Skill}";
+        return @<div class="comparison-evidence applicant-review" data-language-review="@($"{assessment.Language}-{assessment.Skill}")"
                          data-language="@assessment.Language" data-skill="@assessment.Skill" data-proficiency="@assessment.RequiredProficiency"
                          data-original="@NullableVerdict(assessment.Met)" data-override="@NullableVerdict(assessment.OverrideMet)"
                          data-confidence="@assessment.Confidence.ToString(CultureInfo.InvariantCulture)"
-                         data-review-group="@assessment.ReviewGroup" data-note="@assessment.Note"
-                         open="@_openLanguageReviews.Contains(key)">
-            <summary @onclick="@(() => ToggleLanguageReview(key))" @onclick:preventDefault>
+                         data-review-group="@assessment.ReviewGroup" data-note="@assessment.Note">
+            <div class="comparison-evidence-heading">
                 <span class="comparison-verdict @GroupIconClass(languageGroup)">@Localizer[languageGroup switch
                     {
                         ApplicationReviewGroup.Qualified => "Comparison_Met",
                         ApplicationReviewGroup.Disqualified => "Comparison_NotMet",
                         _ => "Comparison_Verify"
                     }]</span>
-                <span class="comparison-evidence-link">@(linked ? Localizer["Comparison_ViewAssessment"] : Localizer["Applicants_LanguageCriterion", Localizer[$"Language_{assessment.Language}"], Localizer[$"LanguageSkill_{assessment.Skill}"], Localizer[$"LanguageProficiency_{assessment.RequiredProficiency}"]])</span>
-            </summary>
-            <div class="comparison-evidence-body">
+                <span class="comparison-evidence-criterion" data-testid="language-review-requirement">
+                    @Localizer["Applicants_LanguageCriterion", Localizer[$"Language_{assessment.Language}"], Localizer[$"LanguageSkill_{assessment.Skill}"], Localizer[$"LanguageProficiency_{assessment.RequiredProficiency}"]]
+                </span>
+                <button type="button" class="applicant-review-action" data-testid="review-decision-action"
+                        aria-expanded="@isOpen" aria-controls="@bodyId"
+                        @onclick="@(() => ToggleLanguageReview(key))">
+                    <MudIcon Icon="@Icons.Material.Outlined.Edit" Size="Size.Small" aria-hidden="true" />
+                    @Localizer["Applicants_ReviewDecisionAction"]
+                </button>
+            </div>
+            <div class="comparison-evidence-body" id="@bodyId" hidden="@(!isOpen)">
                 @if (assessment.OverrideMet is not null)
                 {
                     <p class="comparison-override-label">@Localizer["Comparison_Overridden"]</p>
@@ -749,11 +758,15 @@ else
                     <MudAlert data-testid="language-review-error" Severity="Severity.Error" role="alert">@Localizer["Applicants_ReviewSaveError"]</MudAlert>
                 }
             </div>
-        </details>;
+        </div>;
     }
 
-    private RenderFragment EducationReview(ApplicationResponse application, bool linked = false) => @<details class="comparison-evidence applicant-review" data-testid="education-review-details" open="@_openReviews.Contains(application.Id)">
-        <summary @onclick="@(() => ToggleReview(application.Id))" @onclick:preventDefault>
+    private RenderFragment EducationReview(ApplicationResponse application)
+    {
+        var isOpen = _openReviews.Contains(application.Id);
+        var bodyId = $"education-review-body-{application.Id}";
+        return @<div class="comparison-evidence applicant-review" data-testid="education-review-details">
+        <div class="comparison-evidence-heading">
             <span class="comparison-verdict @GroupIconClass(application.EducationAssessment?.ReviewGroup ?? ApplicationReviewGroup.Verify)">
                 @Localizer[application.EducationAssessment?.ReviewGroup switch
                     {
@@ -762,9 +775,17 @@ else
                         _ => "Comparison_Verify"
                     }]
             </span>
-            <span class="comparison-evidence-link" data-testid="education-review-requirement">@(linked ? Localizer["Comparison_ViewAssessment"] : _posting?.RequiredEducation ?? Localizer["Comparison_ViewAssessment"])</span>
-        </summary>
-        <div class="comparison-evidence-body">
+            <span class="comparison-evidence-criterion" data-testid="education-review-requirement">
+                @_posting?.RequiredEducation
+            </span>
+            <button type="button" class="applicant-review-action" data-testid="review-decision-action"
+                    aria-expanded="@isOpen" aria-controls="@bodyId"
+                    @onclick="@(() => ToggleReview(application.Id))">
+                <MudIcon Icon="@Icons.Material.Outlined.Edit" Size="Size.Small" aria-hidden="true" />
+                @Localizer["Applicants_ReviewDecisionAction"]
+            </button>
+        </div>
+        <div class="comparison-evidence-body" id="@bodyId" hidden="@(!isOpen)">
             @if (application.EducationAssessment is { } assessment)
             {
                 @if (assessment.OverrideMet is not null)
@@ -812,7 +833,8 @@ else
                 }
             }
         </div>
-    </details>;
+    </div>;
+    }
 
     private string NoteFor(ApplicationResponse application) =>
         _notes.TryGetValue(application.Id, out var note) ? note : application.EducationAssessment?.Note ?? "";

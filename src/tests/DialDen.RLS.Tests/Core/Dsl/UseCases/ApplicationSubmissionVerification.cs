@@ -86,10 +86,18 @@ public sealed class ApplicationSubmissionVerification(
         var assessment = current.LanguageAssessments.ShouldNotBeNull()
             .Single(item => item.Language == language && item.Skill == skill);
         assessment.Met.ShouldBe(false);
-        assessment.Confidence.ShouldBe(0);
         assessment.Evidence.ShouldBeNull();
         assessment.EvidenceIndexes.ShouldBeEmpty();
         assessment.ReviewGroup.ShouldBe("Disqualified");
+    }
+
+    public async Task EventuallyShowsLanguageRequirementConfidenceAtLeast(
+        ApplicationResponse application, string language, string skill, double minimumConfidence)
+    {
+        var current = await WaitForEducationAssessment(application);
+        current.LanguageAssessments.ShouldNotBeNull()
+            .Single(item => item.Language == language && item.Skill == skill)
+            .Confidence.ShouldBeGreaterThanOrEqualTo(minimumConfidence);
     }
 
     public async Task EventuallyShowsEducationRequirementUnmetWithoutEvidence(ApplicationResponse application)

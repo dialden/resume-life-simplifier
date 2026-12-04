@@ -11,7 +11,13 @@ public sealed class ApplicantsPage(IPage page)
     {
         var review = page.Locator($"[data-application-id='{applicationId}']")
             .Locator($"[data-language-review='{language}-{skill}']");
-        await review.Locator("summary").ClickAsync(new() { Timeout = 5000 });
+        await review.GetByTestId("review-decision-action").WaitForAsync(new() { Timeout = 5000 });
+        var noteField = review.GetByTestId("language-review-note");
+        await review.GetByTestId("language-review-requirement").ClickAsync(new() { Timeout = 5000 });
+        if (await noteField.IsVisibleAsync())
+            return Result.Failure<SystemError>(SystemError.Of("Assessment details opened without using the decision action."));
+        await review.GetByTestId("review-decision-action").ClickAsync(new() { Timeout = 5000 });
+        await noteField.WaitForAsync(new() { Timeout = 5000 });
         await review.GetByTestId("language-review-note").FillAsync(note);
         await review.GetByTestId(overrideMet switch
         {
@@ -50,7 +56,14 @@ public sealed class ApplicantsPage(IPage page)
     public async Task<Result<VoidValue, SystemError>> ReviewEducation(int applicationId, bool? overrideMet, string note)
     {
         var item = page.Locator($"[data-application-id='{applicationId}']");
-        await item.GetByTestId("education-review-details").Locator("summary").ClickAsync();
+        var review = item.GetByTestId("education-review-details");
+        await review.GetByTestId("review-decision-action").WaitForAsync(new() { Timeout = 5000 });
+        var noteField = item.GetByTestId("education-review-note");
+        await review.GetByTestId("education-review-requirement").ClickAsync();
+        if (await noteField.IsVisibleAsync())
+            return Result.Failure<SystemError>(SystemError.Of("Assessment details opened without using the decision action."));
+        await review.GetByTestId("review-decision-action").ClickAsync();
+        await noteField.WaitForAsync();
         await item.GetByTestId("education-review-note").FillAsync(note);
         await item.GetByTestId(overrideMet switch
         {

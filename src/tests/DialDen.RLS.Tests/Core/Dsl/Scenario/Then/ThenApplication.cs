@@ -62,6 +62,15 @@ public sealed class ThenApplication<TResponse, TVerification>
         return this;
     }
 
+    public ThenApplication<TResponse, TVerification> EventuallyShowsLanguageRequirementConfidenceAtLeast(
+        string language, string skill, double minimumConfidence)
+    {
+        _checks.Add((submission, application) =>
+            submission.EventuallyShowsLanguageRequirementConfidenceAtLeast(
+                application, language, skill, minimumConfidence));
+        return this;
+    }
+
     public ThenApplication<TResponse, TVerification> EventuallyHasLanguageAssessmentsFor(
         params (string Language, string Skill, string Proficiency)[] requirements)
     {

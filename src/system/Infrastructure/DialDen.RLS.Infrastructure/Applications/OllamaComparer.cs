@@ -91,6 +91,10 @@ internal sealed class OllamaComparer(
                     a languages array or include language or skill fields in these values.
                     Assess the requested language, skill, and proficiency associated with each key.
                     For every criterion, return met true, false, or null, and confidence from 0 to 1.
+                    Confidence measures certainty in the verdict, not how well the candidate meets
+                    the requirement. Use high confidence for a clear true or false verdict, including
+                    when the résumé clearly lacks information required by the criterion. Use lower
+                    confidence when available information is ambiguous; use met null for ambiguity.
                     Return met false when no supporting information is present. Use met null only
                     when supporting information is present but its meaning is ambiguous.
                     For education, evidence must be an exact substring of a field in one supporting
@@ -143,7 +147,7 @@ internal sealed class OllamaComparer(
                     met true and the zero-based index of that entry as evidenceEntry.
                     Example: a French Spoken Advanced requirement and an extracted entry with
                     language French, skill Spoken, proficiency null, and originalProficiency null
-                    must produce a languages field "FrenchSpoken":{"met":false,"confidence":0,
+                    must produce a languages field "FrenchSpoken":{"met":false,"confidence":0.95,
                     "evidenceEntry":null}.
 
                     EDUCATION EXAMPLE (use Quebec credential meanings):

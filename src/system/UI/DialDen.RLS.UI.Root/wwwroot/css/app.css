@@ -364,11 +364,12 @@ h3 { font-size: 1rem; font-weight: 650; line-height: 1.5; }
 .comparison-column-name, .comparison-criterion-kind, .comparison-criterion-title { display: block; }
 .comparison-criterion-kind { margin-bottom: 8px; color: var(--workspace-muted); font-size: .68rem; text-transform: uppercase; letter-spacing: .06em; }
 .comparison-criterion-title { font-size: .82rem; line-height: 1.5; }
-.comparison-evidence summary { cursor: pointer; list-style: none; }
-.comparison-evidence summary:focus-visible { outline: 3px solid var(--brand-focus); outline-offset: -3px; }
-.comparison-evidence summary::-webkit-details-marker { display: none; }
+.comparison-evidence-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .comparison-verdict { display: inline-flex; align-items: center; gap: 5px; padding: 5px 9px; border-radius: 999px; font-size: .75rem; font-weight: 650; }
-.comparison-evidence-link { display: block; margin-top: 10px; color: var(--workspace-primary); font-size: .76rem; font-weight: 600; }
+.comparison-evidence-criterion { flex: 1 1 180px; min-width: 0; margin: 0; color: inherit; font-size: .76rem; font-weight: 600; }
+.applicant-review-action { display: inline-flex; flex: 0 1 auto; align-items: center; justify-content: center; gap: 6px; padding: 7px 10px; border: 1px solid var(--workspace-border); border-radius: 6px; background: var(--workspace-surface-alt); color: var(--workspace-primary); font: inherit; font-size: .75rem; font-weight: 650; line-height: 1.2; cursor: pointer; }
+.applicant-review-action:hover { border-color: var(--workspace-primary); background: var(--workspace-surface); }
+.applicant-review-action:focus-visible { outline: 3px solid var(--brand-focus); outline-offset: 2px; }
 .comparison-evidence-body { margin-top: 16px; font-size: .78rem; line-height: 1.55; }
 .comparison-evidence-label { color: var(--workspace-muted); }
 .comparison-override-label { color: var(--workspace-primary); font-weight: 700; margin-bottom: 8px; }

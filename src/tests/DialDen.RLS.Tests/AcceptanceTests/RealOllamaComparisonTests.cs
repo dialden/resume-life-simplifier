@@ -55,7 +55,9 @@ public class RealOllamaComparisonTests(TestHarness harness)
                 .AddSection("Languages", "French (spoken)")
                 .As(format))
             .Then().ShouldSucceed()
-                .And().ApplicationForPosting("posting").EventuallyIsInReviewGroup("Disqualified");
+                .And().ApplicationForPosting("posting")
+                    .EventuallyIsInReviewGroup("Disqualified")
+                    .EventuallyShowsLanguageRequirementConfidenceAtLeast("French", "Spoken", 0.85);
     }
 
     [Trait("Category", "Acceptance")]

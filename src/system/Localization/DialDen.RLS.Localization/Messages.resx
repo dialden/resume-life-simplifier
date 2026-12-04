@@ -673,6 +673,7 @@
   <data name="Applicants_LanguageCriterionVerify" xml:space="preserve"><comment>UI text</comment><value>Needs review: {0}, {1}, {2}</value></data>
   <data name="Applicants_EducationCriterionMet" xml:space="preserve"><comment>UI text</comment><value>Requirement met: {0}</value></data>
   <data name="Applicants_ReviewNote" xml:space="preserve"><comment>UI text</comment><value>Review note</value></data>
+  <data name="Applicants_ReviewDecisionAction" xml:space="preserve"><comment>UI text</comment><value>View or change decision</value></data>
   <data name="Applicants_LanguageCriterion" xml:space="preserve"><comment>UI text</comment><value>{0}, {1}, {2}</value></data>
   <data name="Applicants_EducationReviewHeading" xml:space="preserve"><comment>UI text</comment><value>Education requirement</value></data>
   <data name="Applicants_LanguageReviewHeading" xml:space="preserve"><comment>UI text</comment><value>Language requirements</value></data>
@@ -740,7 +741,6 @@
   <data name="Comparison_Met" xml:space="preserve"><comment>UI text</comment><value>Met</value></data>
   <data name="Comparison_Verify" xml:space="preserve"><comment>UI text</comment><value>Verify</value></data>
   <data name="Comparison_NotMet" xml:space="preserve"><comment>UI text</comment><value>Not met</value></data>
-  <data name="Comparison_ViewAssessment" xml:space="preserve"><comment>UI text</comment><value>View assessment</value></data>
   <data name="Comparison_Overridden" xml:space="preserve"><comment>UI text</comment><value>Recruiter decision</value></data>
   <data name="Comparison_OriginalConfidence" xml:space="preserve"><comment>UI text</comment><value>Original confidence: {0}</value></data>
   <data name="Comparison_NoteLabel" xml:space="preserve"><comment>UI text</comment><value>Note for {0} — {1}</value></data>
