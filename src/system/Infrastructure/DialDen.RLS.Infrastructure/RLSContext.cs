@@ -91,6 +91,7 @@ internal sealed class RLSContext(DbContextOptions<RLSContext> options) : DbConte
             assessment.Property(value => value.OriginalMet).HasColumnName("education_original_met");
             assessment.Property(value => value.Confidence).HasColumnName("education_confidence");
             assessment.Property(value => value.Evidence).HasColumnName("education_evidence");
+            assessment.Property(value => value.EvidenceEntry).HasColumnName("education_evidence_entry");
             assessment.Property(value => value.OverrideMet).HasColumnName("education_override_met");
             assessment.Property(value => value.Note).HasColumnName("education_note");
             assessment.Ignore(value => value.ReviewGroup);
@@ -143,6 +144,7 @@ internal sealed class RLSContext(DbContextOptions<RLSContext> options) : DbConte
             assessment.Property(value => value.Skill).HasColumnName("skill").HasConversion<string>();
             assessment.Property(value => value.RequiredProficiency).HasColumnName("required_proficiency").HasConversion<string>();
             assessment.Property(value => value.OriginalMet).HasColumnName("original_met");
+            assessment.Property(value => value.Confidence).HasColumnName("confidence");
             assessment.Property(value => value.EvidenceIndex).HasColumnName("evidence_index");
             assessment.Property(value => value.OverrideMet).HasColumnName("override_met");
             assessment.Property(value => value.Note).HasColumnName("note");

@@ -87,18 +87,43 @@ corresponding French and English fields.
 Résumé analysis reports explicitly listed French and English language skills.
 Unstated skills and proficiency remain unspecified. Clear proficiency labels
 are standardized, including “fluent” as `Advanced`; unrecognized wording is
-preserved without assigning a level. Language information is displayed for
-review and does not affect candidate grouping or rejection.
+preserved without assigning a level. Required language skills are assessed as
+part of candidate review; insufficient information requires verification.
 
 ## Candidate comparison
 
 The applicants page groups candidates by résumé processing and their education
-and language assessments. After résumé extraction, the worker compares extracted
-education and language skills against the posting's requirements. If no
-requirements are specified, the candidate is ready without a comparison.
-Language assessments compare the stated proficiency for each required language
-and skill; missing or ambiguous information requires human verification. Missing education, uncertain verdicts,
-and positive assessments below 85% confidence require human verification. The model's confidence is
+and language assessments. Core compares standardized language proficiency directly
+against the required minimum, matching the language and spoken/written skill.
+Explicit native-language labels (including `Langue maternelle`) and bilingual labels
+(including `Parfaitement bilingue`) are standardized as Advanced. These clear levels
+take precedence over AI verdicts, with confidence 1 and a link to the supporting entry.
+If all language requirements can be assessed this way and no education is required,
+no Ollama comparison request is needed.
+
+When education or unstandardized language wording needs comparison, the worker sends
+the posting criteria and extracted information to Ollama in one request. Model results
+are used for education and unresolved language requirements; known language levels
+remain governed by Core. Each criterion receives its own verdict, confidence, and
+evidence link.
+The Ollama response schema represents languages as an object with one required field
+per requested language/skill (for example, `FrenchSpoken`), rather than an array of
+repeated identifiers. Only the requested fields are allowed. The worker validates
+the exact field set and returns assessments in posting requirement order.
+If no requirements are specified, the candidate is ready without a comparison.
+Education or language requirements without valid résumé support are not met.
+Education assessments retain a validated text excerpt; language assessments instead
+link to the supporting extracted résumé entry, without returning a separate text excerpt.
+Ambiguous verdicts with a linked entry and positive assessments below 85% confidence
+require human verification. The comparison prompt explicitly requires an unmet language
+verdict when the skill or proficiency is unspecified, and forbids using the posting's
+required proficiency as candidate information. Invalid AI education excerpts or language
+entry references are discarded, a warning is logged without résumé contents, and Core
+marks only that criterion not met with zero confidence and no link. Other valid
+assessments are preserved. These recoverable validation failures return a rejection
+reason instead of throwing. Malformed response structures, verdicts, and confidence
+values still fail the comparison rather than being accepted.
+The model's confidence is
 an indication for review, not a calibrated probability or hiring decision.
 An explicit verdict that the requirement is not met is grouped under
 "Requirements not met" regardless of confidence. Negative education assessments
@@ -106,7 +131,10 @@ have no proof excerpt; the migration clears excerpts from existing negative
 assessments. Recruiter overrides take precedence over the original assessment.
 Each education entry has one qualification field, including the subject of
 study. Existing qualification and field-of-study values are combined by the
-database migration.
+database migration. Met requirements are shown beside their supporting extracted
+entries when an explicit evidence link is available. Existing education assessments
+without an entry link remain available for review without highlighting an entry.
+Unmet education and language requirements are listed with the applicant.
 
 Select two to four ready candidates to compare their assessments. Recruiters
 can inspect the extracted information, download résumés, and save notes or

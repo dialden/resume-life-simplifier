@@ -17,7 +17,8 @@ public interface IResumeAnalysisDriver
 
     Task ReturnsInvalidEducation(ExtractedContactInformation contacts);
 
-    Task AssessesEducation(bool? met, double confidence, string? evidence);
+    Task AssessesCriteria((bool? Met, double Confidence, string? Evidence, int? EvidenceEntry)? education,
+        IReadOnlyList<(string Language, string Skill, bool? Met, double Confidence, int? EvidenceEntry)> languages);
     Task FailsEducationComparison();
     Task HoldEducationComparison();
 

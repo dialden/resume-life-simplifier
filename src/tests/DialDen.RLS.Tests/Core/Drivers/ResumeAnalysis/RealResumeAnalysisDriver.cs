@@ -29,9 +29,10 @@ public sealed class RealResumeAnalysisDriver : IResumeAnalysisDriver
         throw new InvalidOperationException(
             "Controlling resume-analysis responses requires the stubbed external systems environment.");
 
-    public Task AssessesEducation(bool? met, double confidence, string? evidence) =>
+    public Task AssessesCriteria((bool? Met, double Confidence, string? Evidence, int? EvidenceEntry)? education,
+        IReadOnlyList<(string Language, string Skill, bool? Met, double Confidence, int? EvidenceEntry)> languages) =>
         throw new InvalidOperationException(
-            "Controlling education comparison responses requires the stubbed external systems environment.");
+            "Controlling criteria comparison responses requires the stubbed external systems environment.");
 
     public Task FailsEducationComparison() =>
         throw new InvalidOperationException(

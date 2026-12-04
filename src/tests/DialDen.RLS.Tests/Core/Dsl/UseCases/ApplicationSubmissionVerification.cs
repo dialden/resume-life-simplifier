@@ -15,7 +15,8 @@ public sealed class ApplicationSubmissionVerification(
     public async Task EventuallyQualifiesWithEducationEvidenceFrom(ApplicationResponse application, string qualification)
     {
         var current = await WaitForEducationAssessment(application);
-        current.ReviewGroup.ShouldBe("Qualified");
+        current.ReviewGroup.ShouldBe("Qualified",
+            $"Assessment: {current.EducationAssessment}; extracted education: {string.Join("; ", current.ExtractedEducation ?? [])}");
         var evidence = current.EducationAssessment.ShouldNotBeNull().Evidence;
         evidence.ShouldNotBeNullOrWhiteSpace();
         qualification.ShouldContain(evidence, Case.Sensitive);
@@ -45,19 +46,8 @@ public sealed class ApplicationSubmissionVerification(
 
     public async Task EventuallyIsInReviewGroup(ApplicationResponse application, string group)
     {
-        var elapsed = Stopwatch.StartNew();
-        while (true)
-        {
-            var result = await driver.ListApplications(postingId);
-            result.IsSuccess.ShouldBeTrue(result.IsFailure ? result.Error.ToString() : null);
-            var current = result.Value.Single(item => item.Id == application.Id);
-            if (current.ReviewGroup == group || elapsed.Elapsed >= TimeSpan.FromSeconds(30))
-            {
-                current.ReviewGroup.ShouldBe(group);
-                return;
-            }
-            await Task.Delay(TimeSpan.FromMilliseconds(250));
-        }
+        var current = await WaitForEducationAssessment(application);
+        current.ReviewGroup.ShouldBe(group);
     }
 
     public async Task EventuallyShowsLanguageRequirementMetBy(
@@ -67,8 +57,63 @@ public sealed class ApplicationSubmissionVerification(
         var assessment = current.LanguageAssessments.ShouldNotBeNull()
             .Single(item => item.Language == language && item.Skill == skill);
         assessment.RequiredProficiency.ShouldBe(proficiency);
-        assessment.Met.ShouldBe(true);
+        assessment.Met.ShouldBe(true,
+            $"Assessment: {assessment}; extracted languages: {string.Join("; ", current.ExtractedLanguages ?? [])}");
+        assessment.Evidence.ShouldBeNull();
         assessment.EvidenceIndexes.ShouldContain(entryIndex);
+    }
+
+    public async Task EventuallyShowsEducationRequirementMetBy(ApplicationResponse application, int entryIndex)
+    {
+        var current = await WaitForEducationAssessment(application);
+        current.EducationAssessment.ShouldNotBeNull().EvidenceEntry.ShouldBe(entryIndex);
+    }
+
+    public async Task EventuallyHasLanguageAssessmentsFor(
+        ApplicationResponse application, (string Language, string Skill, string Proficiency)[] requirements)
+    {
+        var current = await WaitForEducationAssessment(application);
+        current.LanguageAssessments.ShouldNotBeNull()
+            .Select(item => (item.Language, item.Skill, item.RequiredProficiency))
+            .OrderBy(item => item.Language).ThenBy(item => item.Skill).ToArray()
+            .ShouldBe(requirements.OrderBy(item => item.Language).ThenBy(item => item.Skill).ToArray());
+    }
+
+    public async Task EventuallyShowsLanguageRequirementUnmetWithoutResumeEntry(
+        ApplicationResponse application, string language, string skill)
+    {
+        var current = await WaitForEducationAssessment(application);
+        var assessment = current.LanguageAssessments.ShouldNotBeNull()
+            .Single(item => item.Language == language && item.Skill == skill);
+        assessment.Met.ShouldBe(false);
+        assessment.Confidence.ShouldBe(0);
+        assessment.Evidence.ShouldBeNull();
+        assessment.EvidenceIndexes.ShouldBeEmpty();
+        assessment.ReviewGroup.ShouldBe("Disqualified");
+    }
+
+    public async Task EventuallyShowsEducationRequirementUnmetWithoutEvidence(ApplicationResponse application)
+    {
+        var current = await WaitForEducationAssessment(application);
+        var assessment = current.EducationAssessment.ShouldNotBeNull();
+        assessment.OriginalMet.ShouldBe(false);
+        assessment.Confidence.ShouldBe(0);
+        assessment.Evidence.ShouldBeNull();
+        assessment.EvidenceEntry.ShouldBeNull();
+        current.ReviewGroup.ShouldBe("Disqualified");
+    }
+
+    public async Task EventuallyShowsUnmetEducationRequirement(ApplicationResponse application, string requirement)
+    {
+        var current = await WaitForEducationAssessment(application);
+        current.UnmetRequirements.ShouldNotBeNull().Education.ShouldBe(requirement);
+    }
+
+    public async Task EventuallyShowsUnmetLanguageRequirement(
+        ApplicationResponse application, string language, string skill, string proficiency)
+    {
+        var current = await WaitForEducationAssessment(application);
+        current.UnmetRequirements.ShouldNotBeNull().Languages.ShouldContain(new UnmetLanguageRequirement(language, skill, proficiency));
     }
 
     public async Task EventuallyHasFailedExtraction(ApplicationResponse application)

@@ -10,4 +10,5 @@ public sealed record ApplicationResponse(
     EducationAssessment? EducationAssessment,
     int ReviewVersion,
     IReadOnlyList<ExtractedLanguage>? ExtractedLanguages = null,
-    IReadOnlyList<LanguageCriterionAssessment>? LanguageAssessments = null);
+    IReadOnlyList<LanguageCriterionAssessment>? LanguageAssessments = null,
+    UnmetRequirements? UnmetRequirements = null);

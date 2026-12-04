@@ -57,19 +57,24 @@ internal sealed class Applications(
             application.Status, application.ExtractedContacts, application.ExtractedEducation,
             application.ReviewGroup,
             application.EducationAssessment, application.ReviewVersion,
-            application.ExtractedLanguages, application.LanguageAssessments)).ToArray();
+            application.ExtractedLanguages, application.LanguageAssessments,
+            UnmetApplicationRequirements.For(application.Status, posting.RequiredEducation, application.EducationAssessment, application.LanguageAssessments))).ToArray();
     }
 
     public async Task<ApplicationResponse?> Find(int postingId, int applicationId, CancellationToken cancellationToken)
     {
         var application = await archive.Find(postingId, applicationId, cancellationToken);
+        var posting = application is null ? null : await postings.FindById(postingId, cancellationToken);
+        var languageAssessments = application?.Status == ApplicationStatus.Ready
+            ? application.LanguageAssessments.Select(assessment => assessment.ToResponse()).ToArray() : null;
+        var educationAssessment = application?.EducationAssessment?.ToResponse();
         return application is null ? null : new ApplicationResponse(
             application.Id, application.Name, application.Email, application.Source, application.ReferralJobSiteId,
             application.Status, application.ExtractedContacts, application.ExtractedEducation,
             application.ReviewGroup,
-            application.EducationAssessment?.ToResponse(), application.ReviewVersion,
-            application.ExtractedLanguages, application.Status == ApplicationStatus.Ready
-                ? application.LanguageAssessments.Select(assessment => assessment.ToResponse()).ToArray() : null);
+            educationAssessment, application.ReviewVersion,
+            application.ExtractedLanguages, languageAssessments,
+            UnmetApplicationRequirements.For(application.Status, posting?.RequiredEducation, educationAssessment, languageAssessments));
     }
 
     public async Task<ResumeResponse?> Resume(int postingId, int applicationId, CancellationToken cancellationToken)

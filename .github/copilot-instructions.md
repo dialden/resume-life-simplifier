@@ -53,6 +53,12 @@
   then save it. Infrastructure may handle persistence mechanics such as
   concurrency, but must not duplicate domain rules or manually copy domain state
   into persistence fields.
+- Use the Ollama AI model as the sole source for résumé extraction and candidate
+  comparisons against posting criteria. Send all requested education and language
+  comparisons to Ollama; do not add deterministic C# heuristics, fallbacks, or
+  overrides that decide whether a résumé entry satisfies a requirement. C# may
+  validate the model's structured response and its evidence references, but must
+  not replace or infer the model's assessment.
 
 ## Database persistence
 

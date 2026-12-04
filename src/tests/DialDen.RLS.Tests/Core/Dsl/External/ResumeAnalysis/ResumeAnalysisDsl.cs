@@ -24,8 +24,9 @@ public sealed class ResumeAnalysisDsl(IResumeAnalysisDriver driver)
     public Task ReturnsInvalidEducation(ExtractedContactInformation contacts) =>
         driver.ReturnsInvalidEducation(contacts);
 
-    public Task AssessesEducation(bool? met, double confidence, string? evidence) =>
-        driver.AssessesEducation(met, confidence, evidence);
+    public Task AssessesCriteria((bool? Met, double Confidence, string? Evidence, int? EvidenceEntry)? education,
+        IReadOnlyList<(string Language, string Skill, bool? Met, double Confidence, int? EvidenceEntry)> languages) =>
+        driver.AssessesCriteria(education, languages);
     public Task FailsEducationComparison() => driver.FailsEducationComparison();
     public Task HoldEducationComparison() => driver.HoldEducationComparison();
 }

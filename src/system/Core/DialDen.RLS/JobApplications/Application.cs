@@ -55,9 +55,9 @@ public sealed class Application(
         ApplicationStatus.AwaitingComparison => ApplicationReviewGroup.AwaitingComparison,
         ApplicationStatus.ComparisonFailed => ApplicationReviewGroup.ComparisonFailed,
         ApplicationStatus.Ready when assessment?.ReviewGroup == ApplicationReviewGroup.Disqualified
-            || languages.Any(language => language.EffectiveMet is false) => ApplicationReviewGroup.Disqualified,
+            || languages.Any(language => language.ReviewGroup == ApplicationReviewGroup.Disqualified) => ApplicationReviewGroup.Disqualified,
         ApplicationStatus.Ready when assessment?.ReviewGroup == ApplicationReviewGroup.Verify
-            || languages.Any(language => language.EffectiveMet is null) => ApplicationReviewGroup.Verify,
+            || languages.Any(language => language.ReviewGroup == ApplicationReviewGroup.Verify) => ApplicationReviewGroup.Verify,
         ApplicationStatus.Ready => ApplicationReviewGroup.Qualified,
         _ => throw new InvalidOperationException($"Unknown application status: {status}.")
     };
@@ -99,13 +99,21 @@ public sealed class Application(
         ExtractedLinkedInUrl = contacts.LinkedInUrl;
     }
 
-    public void CompleteComparison(EducationComparisonResult? education, IReadOnlyList<LanguageAssessment> languages)
+    public void CompleteComparison(CriteriaComparisonResult criteria)
     {
         if (Status != ApplicationStatus.AwaitingComparison)
             throw new InvalidOperationException($"Comparison for application {Id} is not pending.");
-        if (education is not null)
-            EducationAssessment = new EducationAssessment(education.Met, education.Confidence, education.Evidence);
-        _languageAssessments.AddRange(languages);
+        if (criteria.Education is { } education && EducationAssessment is null)
+            EducationAssessment = new EducationAssessment(education.Met, education.Confidence, education.Evidence, education.EvidenceEntry);
+        foreach (var result in criteria.Languages)
+        {
+            var existing = _languageAssessments.SingleOrDefault(item => item.Language == result.Language && item.Skill == result.Skill);
+            if (existing is null)
+                _languageAssessments.Add(new LanguageAssessment(result.Language, result.Skill,
+                    result.RequiredProficiency, result.Met, result.Confidence, result.EvidenceEntry));
+            else
+                existing.Reassess(result);
+        }
         Status = ApplicationStatus.Ready;
     }
 

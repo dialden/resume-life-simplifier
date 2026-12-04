@@ -62,6 +62,49 @@ public sealed class ThenApplication<TResponse, TVerification>
         return this;
     }
 
+    public ThenApplication<TResponse, TVerification> EventuallyHasLanguageAssessmentsFor(
+        params (string Language, string Skill, string Proficiency)[] requirements)
+    {
+        _checks.Add((submission, application) =>
+            submission.EventuallyHasLanguageAssessmentsFor(application, requirements));
+        return this;
+    }
+
+    public ThenApplication<TResponse, TVerification> EventuallyShowsEducationRequirementMetBy(int entryIndex)
+    {
+        _checks.Add((submission, application) => submission.EventuallyShowsEducationRequirementMetBy(application, entryIndex));
+        return this;
+    }
+
+    public ThenApplication<TResponse, TVerification> EventuallyShowsLanguageRequirementUnmetWithoutResumeEntry(
+        string language, string skill)
+    {
+        _checks.Add((submission, application) =>
+            submission.EventuallyShowsLanguageRequirementUnmetWithoutResumeEntry(application, language, skill));
+        return this;
+    }
+
+    public ThenApplication<TResponse, TVerification> EventuallyShowsEducationRequirementUnmetWithoutEvidence()
+    {
+        _checks.Add((submission, application) =>
+            submission.EventuallyShowsEducationRequirementUnmetWithoutEvidence(application));
+        return this;
+    }
+
+    public ThenApplication<TResponse, TVerification> EventuallyShowsUnmetEducationRequirement(string requirement)
+    {
+        _checks.Add((submission, application) => submission.EventuallyShowsUnmetEducationRequirement(application, requirement));
+        return this;
+    }
+
+    public ThenApplication<TResponse, TVerification> EventuallyShowsUnmetLanguageRequirement(
+        string language, string skill, string proficiency)
+    {
+        _checks.Add((submission, application) =>
+            submission.EventuallyShowsUnmetLanguageRequirement(application, language, skill, proficiency));
+        return this;
+    }
+
     public ThenApplication<TResponse, TVerification> HasEmail(string email)
     {
         _checks.Add((_, application) =>

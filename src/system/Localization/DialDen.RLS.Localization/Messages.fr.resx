@@ -670,6 +670,9 @@
   <data name="Applications_OriginalLanguageProficiency" xml:space="preserve"><comment>UI text</comment><value>Niveau indiqué</value></data>
   <data name="Language_English" xml:space="preserve"><comment>UI text</comment><value>Anglais</value></data>
   <data name="Applicants_LanguageCriterionMet" xml:space="preserve"><comment>UI text</comment><value>Exigence satisfaite : {0}, {1}, {2}</value></data>
+  <data name="Applicants_LanguageCriterionVerify" xml:space="preserve"><comment>UI text</comment><value>À vérifier : {0}, {1}, {2}</value></data>
+  <data name="Applicants_EducationCriterionMet" xml:space="preserve"><comment>UI text</comment><value>Exigence satisfaite : {0}</value></data>
+  <data name="Applicants_ReviewNote" xml:space="preserve"><comment>UI text</comment><value>Note de révision</value></data>
   <data name="Applicants_LanguageCriterion" xml:space="preserve"><comment>UI text</comment><value>{0}, {1}, {2}</value></data>
   <data name="Applicants_LanguageReviewHeading" xml:space="preserve"><comment>UI text</comment><value>Exigences linguistiques</value></data>
   <data name="Api_LanguageReviewInvalidNote" xml:space="preserve"><comment>API message: ReviewApplicationLanguage</comment><value>Fournissez une note d'au plus 4000 caractères.</value></data>

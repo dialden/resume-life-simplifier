@@ -127,11 +127,14 @@ public sealed class ApplicantsPage(IPage page)
                     await ReadContact(contacts, "extracted-linkedin-url"));
             var education = item.GetByTestId("application-extracted-education");
             List<ExtractedEducation>? extractedEducation = null;
+            int? educationEvidenceEntry = null;
             if (await education.CountAsync() != 0)
             {
                 extractedEducation = [];
                 foreach (var entry in await education.GetByTestId("extracted-education-entry").AllAsync())
                 {
+                    if (await entry.GetByTestId("education-criterion-match").CountAsync() > 0)
+                        educationEvidenceEntry = extractedEducation.Count;
                     extractedEducation.Add(new ExtractedEducation(
                         await ReadContact(entry, "education-institution"),
                         await ReadContact(entry, "education-qualification"),
@@ -154,7 +157,9 @@ public sealed class ApplicantsPage(IPage page)
                             await match.GetAttributeAsync("data-language") ?? "",
                             await match.GetAttributeAsync("data-skill") ?? "",
                             await match.GetAttributeAsync("data-proficiency") ?? "",
-                            true, [entryIndex]));
+                            true,
+                            double.Parse(await match.GetAttributeAsync("data-confidence") ?? "0", CultureInfo.InvariantCulture),
+                            await match.GetAttributeAsync("data-evidence"), [entryIndex], null, "", "Qualified"));
                     }
                     var language = await ReadContact(entry, "language-name")
                         ?? throw new InvalidOperationException("An extracted language has no name.");
@@ -190,16 +195,28 @@ public sealed class ApplicantsPage(IPage page)
                 displayedLanguageAssessments.Add(new(language, skill,
                     await review.GetAttributeAsync("data-proficiency") ?? "",
                     bool.TryParse(await review.GetAttributeAsync("data-original"), out var originalMet) ? originalMet : null,
+                    double.Parse(await review.GetAttributeAsync("data-confidence") ?? "0", CultureInfo.InvariantCulture),
+                    await review.GetAttributeAsync("data-evidence"),
                     evidenceIndexes,
                     bool.TryParse(await review.GetAttributeAsync("data-override"), out var overridden) ? overridden : null,
-                    await review.GetAttributeAsync("data-note") ?? ""));
+                    await review.GetAttributeAsync("data-note") ?? "",
+                    await review.GetAttributeAsync("data-review-group") ?? "Verify"));
             }
             var assessment = confidenceText is null ? null : new EducationAssessment(
                 bool.TryParse(await item.GetAttributeAsync("data-education-original"), out var original) ? original : null,
                 double.Parse(confidenceText, CultureInfo.InvariantCulture),
                 await item.GetAttributeAsync("data-education-evidence"),
                 bool.TryParse(await item.GetAttributeAsync("data-education-override"), out var verdict) ? verdict : null,
-                await item.GetAttributeAsync("data-education-note") ?? "");
+                await item.GetAttributeAsync("data-education-note") ?? "", educationEvidenceEntry);
+            var unmetEducation = await ReadContact(item, "unmet-education-requirement");
+            var unmetLanguages = new List<UnmetLanguageRequirement>();
+            foreach (var requirement in await item.GetByTestId("unmet-language-requirement").AllAsync())
+            {
+                unmetLanguages.Add(new(
+                    await requirement.GetAttributeAsync("data-language") ?? "",
+                    await requirement.GetAttributeAsync("data-skill") ?? "",
+                    await requirement.GetAttributeAsync("data-proficiency") ?? ""));
+            }
             applications.Add(new ApplicationResponse(
                 id,
                 await item.GetByTestId("application-name").InnerTextAsync(),
@@ -211,7 +228,8 @@ public sealed class ApplicantsPage(IPage page)
                 await item.GetAttributeAsync("data-review-group"), assessment,
                 int.Parse(await item.GetAttributeAsync("data-review-version")
                     ?? throw new InvalidOperationException("The application has no review version."),
-                    CultureInfo.InvariantCulture), extractedLanguages, displayedLanguageAssessments));
+                    CultureInfo.InvariantCulture), extractedLanguages, displayedLanguageAssessments,
+                new UnmetRequirements(unmetEducation, unmetLanguages)));
         }
         return Result<IReadOnlyList<ApplicationResponse>, SystemError>.Success(applications);
     }
