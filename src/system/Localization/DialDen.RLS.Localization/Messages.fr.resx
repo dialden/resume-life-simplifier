@@ -709,7 +709,7 @@
   <data name="Api_EducationReviewConflict" xml:space="preserve"><comment>API message: review application education</comment><value>L'évaluation n'est pas disponible ou a changé. Rechargez la page et réessayez.</value></data>
   <data name="Applicants_ComparisonDescription" xml:space="preserve"><comment>UI text</comment><value>Examinez les candidatures selon les critères de l'offre et comparez leurs évaluations côte à côte.</value></data>
   <data name="Applicants_ViewDetails" xml:space="preserve"><comment>UI text</comment><value>Voir les détails de la candidature</value></data>
-  <data name="Applicants_MatrixHelp" xml:space="preserve"><comment>UI text</comment><value>Ouvrez une évaluation pour examiner les éléments de preuve, ajouter une note ou modifier la décision.</value></data>
+  <data name="Applicants_MatrixHelp" xml:space="preserve"><comment>UI text</comment><value>Ouvrez une évaluation pour examiner les éléments de preuve et la note du recruteur.</value></data>
   <data name="Applicants_EmptyGroup" xml:space="preserve"><comment>UI text</comment><value>Aucune candidature dans ce groupe.</value></data>
   <data name="Applicants_Group_Qualified" xml:space="preserve"><comment>UI text</comment><value>Qualifiées</value></data>
   <data name="Applicants_GroupHelp_Qualified" xml:space="preserve"><comment>UI text</comment><value>Toutes les exigences évaluées sont satisfaites ou aucune exigence n'a été précisée.</value></data>
@@ -738,6 +738,7 @@
   <data name="Comparison_MatrixHeading" xml:space="preserve"><comment>UI text</comment><value>Comparaison par critère</value></data>
   <data name="Comparison_Back" xml:space="preserve"><comment>UI text</comment><value>Retour à la présélection</value></data>
   <data name="Comparison_Criteria" xml:space="preserve"><comment>UI text</comment><value>Critères du poste</value></data>
+  <data name="Comparison_ViewEvidence" xml:space="preserve"><comment>UI text</comment><value>Consulter les preuves</value></data>
   <data name="Comparison_Met" xml:space="preserve"><comment>UI text</comment><value>Satisfait</value></data>
   <data name="Comparison_Verify" xml:space="preserve"><comment>UI text</comment><value>À vérifier</value></data>
   <data name="Comparison_NotMet" xml:space="preserve"><comment>UI text</comment><value>Non satisfait</value></data>

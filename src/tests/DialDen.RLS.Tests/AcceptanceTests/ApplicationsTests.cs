@@ -777,6 +777,28 @@ public class ApplicationsTests(TestHarness harness)
 
     [Trait("Category", "Acceptance")]
     [Theory, CombinatorialData]
+    public async Task RecruitersCanCompareLanguageAssessmentsAcrossCandidates(Channel channel)
+    {
+        await harness.For(ExternalSystems.Stubbed).Through(channel)
+            .Given().Posting().WithRequiredEducation("Bachelor's degree")
+                .WithLanguageRequirements(frenchSpeaking: "Beginner").PublishedTo()
+            .And().ResumeAnalysis()
+                .FindsEducation(qualification: "Bachelor of Science")
+                .FindsLanguage("French", "Langue maternelle", "Spoken")
+                .AssessesEducation(true, 0.95, "Bachelor of Science")
+                .AssessesLanguage("French", "Spoken", true, 0.95, 0)
+            .And().Application().WithName("Alex Example").WithEmail("alex@example.com")
+            .And().Application().WithName("Sam Example").WithEmail("sam@example.com")
+            .When().CompareCandidates("Alex Example", "Sam Example")
+            .Then().ShouldSucceed()
+                .And().CandidateComparison()
+                    .ShowsEducationEvidence("Bachelor's degree", "Bachelor of Science",
+                        "Alex Example", "Sam Example")
+                    .ShowsLanguageCriterion("French", "Spoken", "Beginner", "Qualified");
+    }
+
+    [Trait("Category", "Acceptance")]
+    [Theory, CombinatorialData]
     public async Task UnmetEducationAssessmentsHaveNoProof(
         Channel channel,
         [CombinatorialValues(null, "High school diploma", "Required education not found")] string? modelEvidence)

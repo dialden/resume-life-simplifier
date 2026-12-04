@@ -388,11 +388,45 @@ else
                                 }
                                 else
                                 {
-                                    @EducationReview(application)
+                                    @EducationReview(application, readOnly: true)
                                 }
                             </td>
                         }
                     </tr>
+                    @foreach (var requirement in _posting.LanguageRequirements ?? [])
+                    {
+                        <tr data-testid="comparison-language-criterion" data-language="@requirement.Language"
+                            data-skill="@requirement.Skill" data-proficiency="@requirement.Proficiency">
+                            <th scope="row">
+                                <span class="comparison-criterion-kind">@Localizer["Comparison_Mandatory"]</span>
+                                <span class="comparison-criterion-title">@Localizer["Posting_LanguageRequirements"]</span>
+                                <p data-testid="comparison-language-requirement">
+                                    @Localizer["Applicants_LanguageCriterion",
+                                        Localizer[$"Language_{requirement.Language}"],
+                                        Localizer[$"LanguageSkill_{requirement.Skill}"],
+                                        Localizer[$"LanguageProficiency_{requirement.Proficiency}"]]
+                                </p>
+                            </th>
+                            @foreach (var application in SelectedApplications)
+                            {
+                                var assessment = (application.LanguageAssessments ?? [])
+                                    .SingleOrDefault(item =>
+                                        item.Language == requirement.Language && item.Skill == requirement.Skill);
+                                <td data-comparison-language-id="@application.Id">
+                                    @if (assessment is null)
+                                    {
+                                        <span class="comparison-verdict comparison-tier-icon--verify">
+                                            @Localizer["Comparison_Verify"]
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        @LanguageReview(application, assessment, readOnly: true)
+                                    }
+                                </td>
+                            }
+                        </tr>
+                    }
                 </tbody>
             </table>
         </div>
@@ -700,7 +734,8 @@ else
             && application.ExtractedLanguages is { } languages
             && assessment.EvidenceIndexes.Any(index => index >= 0 && index < languages.Count);
 
-    private RenderFragment LanguageReview(ApplicationResponse application, LanguageCriterionAssessment assessment)
+    private RenderFragment LanguageReview(
+        ApplicationResponse application, LanguageCriterionAssessment assessment, bool readOnly = false)
     {
         var key = LanguageKey(application, assessment);
         var languageGroup = assessment.ReviewGroup;
@@ -721,47 +756,99 @@ else
                 <span class="comparison-evidence-criterion" data-testid="language-review-requirement">
                     @Localizer["Applicants_LanguageCriterion", Localizer[$"Language_{assessment.Language}"], Localizer[$"LanguageSkill_{assessment.Skill}"], Localizer[$"LanguageProficiency_{assessment.RequiredProficiency}"]]
                 </span>
-                <button type="button" class="applicant-review-action" data-testid="review-decision-action"
+                <button type="button" class="applicant-review-action"
+                        data-testid="@(readOnly ? "comparison-view-evidence" : "review-decision-action")"
                         aria-expanded="@isOpen" aria-controls="@bodyId"
                         @onclick="@(() => ToggleLanguageReview(key))">
-                    <MudIcon Icon="@Icons.Material.Outlined.Edit" Size="Size.Small" aria-hidden="true" />
-                    @Localizer["Applicants_ReviewDecisionAction"]
+                    <MudIcon Icon="@(readOnly ? Icons.Material.Outlined.Visibility : Icons.Material.Outlined.Edit)"
+                             Size="Size.Small" aria-hidden="true" />
+                    @Localizer[readOnly ? "Comparison_ViewEvidence" : "Applicants_ReviewDecisionAction"]
                 </button>
             </div>
             <div class="comparison-evidence-body" id="@bodyId" hidden="@(!isOpen)">
-                @if (assessment.OverrideMet is not null)
+                @if (!readOnly && assessment.OverrideMet is not null)
                 {
                     <p class="comparison-override-label">@Localizer["Comparison_Overridden"]</p>
                 }
                 <p class="comparison-evidence-label">@Localizer["Comparison_OriginalConfidence", assessment.Confidence.ToString("P0")]</p>
                 <p class="comparison-evidence-label">@Localizer["Applicants_OriginalVerdict", Localizer[assessment.Met is true ? "Comparison_Met" : assessment.Met is false ? "Comparison_NotMet" : "Comparison_Verify"]]</p>
-                <MudTextField T="string" Label="@Localizer["Applicants_ReviewNote"]"
-                              Variant="Variant.Outlined" Lines="2" Immediate="true" MaxLength="4000"
-                              Disabled="@_savingLanguage.Contains(key)" data-testid="language-review-note"
-                              Value="@LanguageNote(key, assessment)" ValueChanged="@((string note) => SetLanguageNote(application, key, note))" />
-                <div class="comparison-override-actions">
-                    <MudButton data-testid="language-review-met" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary"
-                               Disabled="@_savingLanguage.Contains(key)" OnClick="@(() => SaveLanguageReview(application, assessment, true))">@Localizer["Comparison_MarkMet"]</MudButton>
-                    <MudButton data-testid="language-review-not-met" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary"
-                               Disabled="@_savingLanguage.Contains(key)" OnClick="@(() => SaveLanguageReview(application, assessment, false))">@Localizer["Comparison_MarkNotMet"]</MudButton>
-                    <MudButton data-testid="language-review-reset" Size="Size.Small" Variant="Variant.Text"
-                               Disabled="@_savingLanguage.Contains(key)" OnClick="@(() => SaveLanguageReview(application, assessment, null))">@Localizer["Comparison_ResetVerdict"]</MudButton>
-                    <MudButton data-testid="language-review-save-note" Size="Size.Small" Variant="Variant.Text" Color="Color.Primary"
-                               Disabled="@_savingLanguage.Contains(key)" OnClick="@(() => SaveLanguageReview(application, assessment, assessment.OverrideMet))">@Localizer["Applicants_SaveNote"]</MudButton>
-                </div>
-                @if (_savedLanguage.Contains(key))
+                @if (readOnly)
                 {
-                    <p data-testid="language-review-saved" role="status">@Localizer["Applicants_ReviewSaved"]</p>
+                    @if (application.ExtractedLanguages is { } extractedLanguages)
+                    {
+                        @foreach (var index in assessment.EvidenceIndexes.Where(index =>
+                            index >= 0 && index < extractedLanguages.Count))
+                        {
+                            var entry = extractedLanguages[index];
+                            <dl class="applicant-fields applicant-education-fields" data-testid="comparison-language-evidence">
+                                <div>
+                                    <dt>@Localizer["Applications_Language"]</dt>
+                                    <dd>@(entry.Language switch
+                                    {
+                                        "English" => Localizer["Language_English"].Value,
+                                        "French" => Localizer["Language_French"].Value,
+                                        _ => entry.Language
+                                    })</dd>
+                                </div>
+                                @if (entry.Skill is { } entrySkill)
+                                {
+                                    <div>
+                                        <dt>@Localizer["Applications_LanguageSkill"]</dt>
+                                        <dd>@Localizer[$"LanguageSkill_{entrySkill}"]</dd>
+                                    </div>
+                                }
+                                @if (entry.Proficiency is { } entryProficiency)
+                                {
+                                    <div>
+                                        <dt>@Localizer["Applications_LanguageProficiency"]</dt>
+                                        <dd>@Localizer[$"LanguageProficiency_{entryProficiency}"]</dd>
+                                    </div>
+                                }
+                                @if (entry.OriginalProficiency is not null)
+                                {
+                                    <div>
+                                        <dt>@Localizer["Applications_OriginalLanguageProficiency"]</dt>
+                                        <dd>@entry.OriginalProficiency</dd>
+                                    </div>
+                                }
+                            </dl>
+                        }
+                    }
+                    @if (!string.IsNullOrWhiteSpace(assessment.Note))
+                    {
+                        <p class="comparison-evidence-label"><strong>@Localizer["Applicants_ReviewNote"]:</strong> @assessment.Note</p>
+                    }
                 }
-                @if (_languageSaveErrors.Contains(key))
+                else
                 {
-                    <MudAlert data-testid="language-review-error" Severity="Severity.Error" role="alert">@Localizer["Applicants_ReviewSaveError"]</MudAlert>
+                    <MudTextField T="string" Label="@Localizer["Applicants_ReviewNote"]"
+                                  Variant="Variant.Outlined" Lines="2" Immediate="true" MaxLength="4000"
+                                  Disabled="@_savingLanguage.Contains(key)" data-testid="language-review-note"
+                                  Value="@LanguageNote(key, assessment)" ValueChanged="@((string note) => SetLanguageNote(application, key, note))" />
+                    <div class="comparison-override-actions">
+                        <MudButton data-testid="language-review-met" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary"
+                                   Disabled="@_savingLanguage.Contains(key)" OnClick="@(() => SaveLanguageReview(application, assessment, true))">@Localizer["Comparison_MarkMet"]</MudButton>
+                        <MudButton data-testid="language-review-not-met" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary"
+                                   Disabled="@_savingLanguage.Contains(key)" OnClick="@(() => SaveLanguageReview(application, assessment, false))">@Localizer["Comparison_MarkNotMet"]</MudButton>
+                        <MudButton data-testid="language-review-reset" Size="Size.Small" Variant="Variant.Text"
+                                   Disabled="@_savingLanguage.Contains(key)" OnClick="@(() => SaveLanguageReview(application, assessment, null))">@Localizer["Comparison_ResetVerdict"]</MudButton>
+                        <MudButton data-testid="language-review-save-note" Size="Size.Small" Variant="Variant.Text" Color="Color.Primary"
+                                   Disabled="@_savingLanguage.Contains(key)" OnClick="@(() => SaveLanguageReview(application, assessment, assessment.OverrideMet))">@Localizer["Applicants_SaveNote"]</MudButton>
+                    </div>
+                    @if (_savedLanguage.Contains(key))
+                    {
+                        <p data-testid="language-review-saved" role="status">@Localizer["Applicants_ReviewSaved"]</p>
+                    }
+                    @if (_languageSaveErrors.Contains(key))
+                    {
+                        <MudAlert data-testid="language-review-error" Severity="Severity.Error" role="alert">@Localizer["Applicants_ReviewSaveError"]</MudAlert>
+                    }
                 }
             </div>
         </div>;
     }
 
-    private RenderFragment EducationReview(ApplicationResponse application)
+    private RenderFragment EducationReview(ApplicationResponse application, bool readOnly = false)
     {
         var isOpen = _openReviews.Contains(application.Id);
         var bodyId = $"education-review-body-{application.Id}";
@@ -778,17 +865,18 @@ else
             <span class="comparison-evidence-criterion" data-testid="education-review-requirement">
                 @_posting?.RequiredEducation
             </span>
-            <button type="button" class="applicant-review-action" data-testid="review-decision-action"
+            <button type="button" class="applicant-review-action" data-testid="@(readOnly ? "comparison-view-evidence" : "review-decision-action")"
                     aria-expanded="@isOpen" aria-controls="@bodyId"
                     @onclick="@(() => ToggleReview(application.Id))">
-                <MudIcon Icon="@Icons.Material.Outlined.Edit" Size="Size.Small" aria-hidden="true" />
-                @Localizer["Applicants_ReviewDecisionAction"]
+                <MudIcon Icon="@(readOnly ? Icons.Material.Outlined.Visibility : Icons.Material.Outlined.Edit)"
+                         Size="Size.Small" aria-hidden="true" />
+                @Localizer[readOnly ? "Comparison_ViewEvidence" : "Applicants_ReviewDecisionAction"]
             </button>
         </div>
         <div class="comparison-evidence-body" id="@bodyId" hidden="@(!isOpen)">
             @if (application.EducationAssessment is { } assessment)
             {
-                @if (assessment.OverrideMet is not null)
+                @if (!readOnly && assessment.OverrideMet is not null)
                 {
                     <p class="comparison-override-label">@Localizer["Comparison_Overridden"]</p>
                 }
@@ -800,36 +888,46 @@ else
                 {
                     <blockquote>@assessment.Evidence</blockquote>
                 }
-                <MudTextField T="string" Label="@Localizer["Applicants_ReviewNote"]"
-                              Variant="Variant.Outlined" Lines="2" Immediate="true" MaxLength="4000"
-                              Disabled="@_saving.Contains(application.Id)"
-                              data-testid="education-review-note" Value="@NoteFor(application)"
-                              ValueChanged="@((string note) => SetNote(application, note))" />
-                <div class="comparison-override-actions">
-                    <MudButton data-testid="education-review-met" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary"
-                               Disabled="@_saving.Contains(application.Id)" OnClick="@(() => SaveReview(application, true))">
-                        @Localizer["Comparison_MarkMet"]
-                    </MudButton>
-                    <MudButton data-testid="education-review-not-met" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary"
-                               Disabled="@_saving.Contains(application.Id)" OnClick="@(() => SaveReview(application, false))">
-                        @Localizer["Comparison_MarkNotMet"]
-                    </MudButton>
-                    <MudButton data-testid="education-review-reset" Size="Size.Small" Variant="Variant.Text"
-                               Disabled="@_saving.Contains(application.Id)" OnClick="@(() => SaveReview(application, null))">
-                        @Localizer["Comparison_ResetVerdict"]
-                    </MudButton>
-                    <MudButton data-testid="education-review-save-note" Size="Size.Small" Variant="Variant.Text" Color="Color.Primary"
-                               Disabled="@_saving.Contains(application.Id)" OnClick="@(() => SaveReview(application, assessment.OverrideMet))">
-                        @Localizer["Applicants_SaveNote"]
-                    </MudButton>
-                </div>
-                @if (_saved.Contains(application.Id))
+                @if (readOnly)
                 {
-                    <p data-testid="education-review-saved" role="status">@Localizer["Applicants_ReviewSaved"]</p>
+                    @if (!string.IsNullOrWhiteSpace(assessment.Note))
+                    {
+                        <p class="comparison-evidence-label"><strong>@Localizer["Applicants_ReviewNote"]:</strong> @assessment.Note</p>
+                    }
                 }
-                @if (_saveErrors.Contains(application.Id))
+                else
                 {
-                    <MudAlert data-testid="education-review-error" Severity="Severity.Error" role="alert">@Localizer["Applicants_ReviewSaveError"]</MudAlert>
+                    <MudTextField T="string" Label="@Localizer["Applicants_ReviewNote"]"
+                                  Variant="Variant.Outlined" Lines="2" Immediate="true" MaxLength="4000"
+                                  Disabled="@_saving.Contains(application.Id)"
+                                  data-testid="education-review-note" Value="@NoteFor(application)"
+                                  ValueChanged="@((string note) => SetNote(application, note))" />
+                    <div class="comparison-override-actions">
+                        <MudButton data-testid="education-review-met" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary"
+                                   Disabled="@_saving.Contains(application.Id)" OnClick="@(() => SaveReview(application, true))">
+                            @Localizer["Comparison_MarkMet"]
+                        </MudButton>
+                        <MudButton data-testid="education-review-not-met" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary"
+                                   Disabled="@_saving.Contains(application.Id)" OnClick="@(() => SaveReview(application, false))">
+                            @Localizer["Comparison_MarkNotMet"]
+                        </MudButton>
+                        <MudButton data-testid="education-review-reset" Size="Size.Small" Variant="Variant.Text"
+                                   Disabled="@_saving.Contains(application.Id)" OnClick="@(() => SaveReview(application, null))">
+                            @Localizer["Comparison_ResetVerdict"]
+                        </MudButton>
+                        <MudButton data-testid="education-review-save-note" Size="Size.Small" Variant="Variant.Text" Color="Color.Primary"
+                                   Disabled="@_saving.Contains(application.Id)" OnClick="@(() => SaveReview(application, assessment.OverrideMet))">
+                            @Localizer["Applicants_SaveNote"]
+                        </MudButton>
+                    </div>
+                    @if (_saved.Contains(application.Id))
+                    {
+                        <p data-testid="education-review-saved" role="status">@Localizer["Applicants_ReviewSaved"]</p>
+                    }
+                    @if (_saveErrors.Contains(application.Id))
+                    {
+                        <MudAlert data-testid="education-review-error" Severity="Severity.Error" role="alert">@Localizer["Applicants_ReviewSaveError"]</MudAlert>
+                    }
                 }
             }
         </div>

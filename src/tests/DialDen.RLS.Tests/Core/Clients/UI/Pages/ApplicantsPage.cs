@@ -45,10 +45,29 @@ public sealed class ApplicantsPage(IPage page)
             var column = page.Locator($"[data-comparison-id='{id}']");
             var name = await column.GetByTestId("comparison-name").InnerTextAsync();
             var cell = page.Locator($"[data-comparison-evidence-id='{id}']");
-            await cell.Locator("summary").ClickAsync();
+            if (await cell.GetByTestId("education-review-met").CountAsync() > 0
+                || await cell.GetByTestId("education-review-note").CountAsync() > 0)
+                return Result<ComparisonResponse, SystemError>.Failure(
+                    SystemError.Of("The comparison screen exposes decision-changing controls."));
+            await cell.GetByTestId("comparison-view-evidence").ClickAsync();
             var evidence = await cell.Locator("blockquote").CountAsync() == 0
                 ? null : await cell.Locator("blockquote").InnerTextAsync();
-            candidates.Add(new(name, evidence));
+            var languageAssessments = new List<CandidateLanguageComparison>();
+            foreach (var languageCell in await page.Locator($"[data-comparison-language-id='{id}']").AllAsync())
+            {
+                var assessment = languageCell.Locator("[data-language-review]");
+                if (await assessment.GetByTestId("language-review-met").CountAsync() > 0
+                    || await assessment.GetByTestId("language-review-note").CountAsync() > 0)
+                    return Result<ComparisonResponse, SystemError>.Failure(
+                        SystemError.Of("The comparison screen exposes decision-changing language controls."));
+                await assessment.GetByTestId("comparison-view-evidence").ClickAsync();
+                languageAssessments.Add(new(
+                    await assessment.GetAttributeAsync("data-language") ?? "",
+                    await assessment.GetAttributeAsync("data-skill") ?? "",
+                    await assessment.GetAttributeAsync("data-proficiency") ?? "",
+                    await assessment.GetAttributeAsync("data-review-group") ?? ""));
+            }
+            candidates.Add(new(name, evidence, languageAssessments));
         }
         return Result<ComparisonResponse, SystemError>.Success(new(requirement, candidates));
     }

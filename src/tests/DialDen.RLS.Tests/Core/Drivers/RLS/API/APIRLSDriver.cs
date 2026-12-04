@@ -49,7 +49,12 @@ public class APIRLSDriver : IRLSDriver
         if (applications.IsFailure) return Result<ComparisonResponse, SystemError>.Failure(applications.Error);
         return Result<ComparisonResponse, SystemError>.Success(new(
             posting.Value.RequiredEducation, applications.Value.Where(item => applicationIds.Contains(item.Id))
-                .Select(item => new CandidateComparison(item.Name, item.EducationAssessment?.Evidence)).ToArray()));
+                .Select(item => new CandidateComparison(
+                    item.Name, item.EducationAssessment?.Evidence,
+                    (item.LanguageAssessments ?? []).Select(assessment => new CandidateLanguageComparison(
+                        assessment.Language.ToString(), assessment.Skill.ToString(),
+                        assessment.RequiredProficiency.ToString(), assessment.ReviewGroup.ToString())).ToArray()))
+                .ToArray()));
     }
 
     public async Task<Result<VoidValue, SystemError>> GoToRLS()
