@@ -208,15 +208,14 @@ public sealed class ApplicantsPage(IPage page)
                 await item.GetAttributeAsync("data-education-evidence"),
                 bool.TryParse(await item.GetAttributeAsync("data-education-override"), out var verdict) ? verdict : null,
                 await item.GetAttributeAsync("data-education-note") ?? "", educationEvidenceEntry);
-            var unmetEducation = await ReadContact(item, "unmet-education-requirement");
-            var unmetLanguages = new List<UnmetLanguageRequirement>();
-            foreach (var requirement in await item.GetByTestId("unmet-language-requirement").AllAsync())
-            {
-                unmetLanguages.Add(new(
-                    await requirement.GetAttributeAsync("data-language") ?? "",
-                    await requirement.GetAttributeAsync("data-skill") ?? "",
-                    await requirement.GetAttributeAsync("data-proficiency") ?? ""));
-            }
+            var unmetEducation = assessment is { } educationAssessment
+                && (educationAssessment.OverrideMet ?? educationAssessment.OriginalMet) is false
+                ? await ReadContact(item, "education-review-requirement")
+                : null;
+            var unmetLanguages = displayedLanguageAssessments
+                .Where(language => (language.OverrideMet ?? language.Met) is false)
+                .Select(language => new UnmetLanguageRequirement(
+                    language.Language, language.Skill, language.RequiredProficiency)).ToArray();
             applications.Add(new ApplicationResponse(
                 id,
                 await item.GetByTestId("application-name").InnerTextAsync(),

@@ -325,12 +325,10 @@ h3 { font-size: 1rem; font-weight: 650; line-height: 1.5; }
 .applicant-extraction-empty { margin: 16px 0 0; font-size: 0.85rem; color: var(--workspace-muted); }
 .applicant-review { grid-column: 1 / -1; padding: 20px; border: 1px solid var(--workspace-border); border-radius: 8px; }
 .applicant-review .comparison-override-actions { margin-top: 16px; }
-.applicant-unmet { margin-top: 20px; padding-left: 14px; border-left: 3px solid #bd6666; }
-.applicant-unmet h4 { margin: 0 0 8px; color: #803838; font-size: .85rem; }
-.applicant-unmet ul { margin: 0; padding-left: 18px; font-size: .85rem; line-height: 1.6; overflow-wrap: anywhere; }
-.applicant-language-reviews { margin-top: 20px; }
-.applicant-language-reviews h4 { margin: 0 0 12px; font-size: .85rem; }
-.applicant-language-reviews .applicant-review + .applicant-review { margin-top: 10px; }
+.applicant-language-reviews, .applicant-education-reviews { margin-top: 20px; }
+.applicant-language-reviews h4, .applicant-education-reviews h4 { margin: 0 0 12px; font-size: .85rem; }
+.applicant-language-reviews .applicant-review + .applicant-review,
+.applicant-education-reviews .applicant-review + .applicant-review { margin-top: 10px; }
 .applicant-education { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--workspace-border); }
 .applicant-education h5 { margin: 0; font-size: 0.85rem; color: var(--workspace-ink); }
 .applicant-education-list { display: grid; gap: 16px; margin: 16px 0 0; padding: 0; list-style: none; }

@@ -674,6 +674,7 @@
   <data name="Applicants_EducationCriterionMet" xml:space="preserve"><comment>UI text</comment><value>Requirement met: {0}</value></data>
   <data name="Applicants_ReviewNote" xml:space="preserve"><comment>UI text</comment><value>Review note</value></data>
   <data name="Applicants_LanguageCriterion" xml:space="preserve"><comment>UI text</comment><value>{0}, {1}, {2}</value></data>
+  <data name="Applicants_EducationReviewHeading" xml:space="preserve"><comment>UI text</comment><value>Education requirement</value></data>
   <data name="Applicants_LanguageReviewHeading" xml:space="preserve"><comment>UI text</comment><value>Language requirements</value></data>
   <data name="Api_LanguageReviewInvalidNote" xml:space="preserve"><comment>API message: ReviewApplicationLanguage</comment><value>Provide a note of at most 4000 characters.</value></data>
   <data name="Api_LanguageReviewConflict" xml:space="preserve"><comment>API message: ReviewApplicationLanguage</comment><value>The application changed or the language assessment is unavailable. Refresh and try again.</value></data>

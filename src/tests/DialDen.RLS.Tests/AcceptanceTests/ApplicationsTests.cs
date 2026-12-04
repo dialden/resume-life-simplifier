@@ -206,7 +206,7 @@ public class ApplicationsTests(TestHarness harness)
 
     [Trait("Category", "Acceptance")]
     [Theory, CombinatorialData]
-    public async Task UnmetLanguageRequirementIsListedForTheApplicant(Channel channel)
+    public async Task UnmetLanguageRequirementIsShownInItsAssessment(Channel channel)
     {
         await harness.For(ExternalSystems.Stubbed).Through(channel)
             .Given().Posting().WithLanguageRequirements(frenchWriting: "Advanced").PublishedTo()
@@ -469,7 +469,7 @@ public class ApplicationsTests(TestHarness harness)
 
     [Trait("Category", "Acceptance")]
     [Theory, CombinatorialData]
-    public async Task UnmetEducationRequirementIsListedForTheApplicant(Channel channel)
+    public async Task UnmetEducationRequirementIsShownInItsAssessment(Channel channel)
     {
         await harness.For(ExternalSystems.Stubbed).Through(channel)
             .Given().Posting().WithRequiredEducation("Bachelor's degree").PublishedTo()
@@ -478,6 +478,24 @@ public class ApplicationsTests(TestHarness harness)
             .When().ApplyToPosting().WithResume()
             .Then().ShouldSucceed()
                 .And().ApplicationForPosting("posting").EventuallyShowsUnmetEducationRequirement("Bachelor's degree");
+    }
+
+    [Trait("Category", "Acceptance")]
+    [Theory, CombinatorialData]
+    public async Task UnmetEducationAndLanguageRequirementsAreShownInSeparateAssessments(Channel channel)
+    {
+        await harness.For(ExternalSystems.Stubbed).Through(channel)
+            .Given().Posting().WithRequiredEducation("DEC en informatique")
+                .WithLanguageRequirements(frenchSpeaking: "Beginner").PublishedTo()
+            .And().ResumeAnalysis().FindsEducation(qualification: "High school diploma")
+                .FindsLanguage("French", skill: "Spoken")
+                .AssessesEducation(false, 0.95, null)
+                .AssessesLanguage("French", "Spoken", false, 0.95, null)
+            .When().ApplyToPosting().WithResume()
+            .Then().ShouldSucceed()
+                .And().ApplicationForPosting("posting")
+                    .EventuallyShowsUnmetEducationRequirement("DEC en informatique")
+                    .EventuallyShowsUnmetLanguageRequirement("French", "Spoken", "Beginner");
     }
 
     [Trait("Category", "Acceptance")]

@@ -674,6 +674,7 @@
   <data name="Applicants_EducationCriterionMet" xml:space="preserve"><comment>UI text</comment><value>Exigence satisfaite : {0}</value></data>
   <data name="Applicants_ReviewNote" xml:space="preserve"><comment>UI text</comment><value>Note de révision</value></data>
   <data name="Applicants_LanguageCriterion" xml:space="preserve"><comment>UI text</comment><value>{0}, {1}, {2}</value></data>
+  <data name="Applicants_EducationReviewHeading" xml:space="preserve"><comment>UI text</comment><value>Exigence de formation</value></data>
   <data name="Applicants_LanguageReviewHeading" xml:space="preserve"><comment>UI text</comment><value>Exigences linguistiques</value></data>
   <data name="Api_LanguageReviewInvalidNote" xml:space="preserve"><comment>API message: ReviewApplicationLanguage</comment><value>Fournissez une note d'au plus 4000 caractères.</value></data>
   <data name="Api_LanguageReviewConflict" xml:space="preserve"><comment>API message: ReviewApplicationLanguage</comment><value>La candidature a changé ou l'évaluation linguistique n'est pas disponible. Actualisez et réessayez.</value></data>

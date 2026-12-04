@@ -320,25 +320,6 @@ else
                             </section>
                         }
                     </section>
-                    @if (application.UnmetRequirements is { } unmet && (unmet.Education is not null || unmet.Languages.Count > 0))
-                    {
-                        <section class="applicant-unmet" aria-labelledby="@($"unmet-heading-{application.Id}")">
-                            <h4 id="@($"unmet-heading-{application.Id}")">@Localizer["Applicants_Group_Disqualified"]</h4>
-                            <ul>
-                                @if (unmet.Education is not null)
-                                {
-                                    <li data-testid="unmet-education-requirement">@unmet.Education</li>
-                                }
-                                @foreach (var requirement in unmet.Languages)
-                                {
-                                    <li data-testid="unmet-language-requirement" data-language="@requirement.Language"
-                                        data-skill="@requirement.Skill" data-proficiency="@requirement.Proficiency">
-                                        @Localizer["Applicants_LanguageCriterion", Localizer[$"Language_{requirement.Language}"], Localizer[$"LanguageSkill_{requirement.Skill}"], Localizer[$"LanguageProficiency_{requirement.Proficiency}"]]
-                                    </li>
-                                }
-                            </ul>
-                        </section>
-                    }
                     @{ var unlinkedLanguageAssessments = (application.LanguageAssessments ?? []).Where(assessment => !HasLinkedLanguageEntry(application, assessment)).ToArray(); }
                     @if (unlinkedLanguageAssessments.Length > 0)
                     {
@@ -355,7 +336,10 @@ else
                           educationAssessment.EvidenceEntry is { } evidenceEntry && application.ExtractedEducation is { } extractedEducation &&
                           evidenceEntry >= 0 && evidenceEntry < extractedEducation.Count))
                     {
-                        @EducationReview(application)
+                        <section class="applicant-education-reviews" aria-labelledby="@($"education-review-heading-{application.Id}")">
+                            <h4 id="@($"education-review-heading-{application.Id}")">@Localizer["Applicants_EducationReviewHeading"]</h4>
+                            @EducationReview(application)
+                        </section>
                     }
                     </details>
                 </article>
@@ -778,7 +762,7 @@ else
                         _ => "Comparison_Verify"
                     }]
             </span>
-            <span class="comparison-evidence-link">@(linked ? Localizer["Comparison_ViewAssessment"] : _posting?.RequiredEducation ?? Localizer["Comparison_ViewAssessment"])</span>
+            <span class="comparison-evidence-link" data-testid="education-review-requirement">@(linked ? Localizer["Comparison_ViewAssessment"] : _posting?.RequiredEducation ?? Localizer["Comparison_ViewAssessment"])</span>
         </summary>
         <div class="comparison-evidence-body">
             @if (application.EducationAssessment is { } assessment)
