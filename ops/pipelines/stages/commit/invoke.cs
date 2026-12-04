@@ -136,7 +136,7 @@ public sealed class CommitStage
                 "--results-directory", results,
                 "--logger", "console;verbosity=detailed",
                 "--logger", "trx;LogFileName=commit.trx",
-                "--", "xUnit.MaxParallelThreads=1"
+                "--", "xUnit.MaxParallelThreads=2"
             ],
             new Dictionary<string, string> { ["RLS_TEST_Hosting__Mode"] = "InProcess" });
 
