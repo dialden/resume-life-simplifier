@@ -303,7 +303,7 @@ internal sealed class OllamaComparer(
                 logger.LogWarning(
                     "Rejected AI resume-entry reference for {Language} {Skill}. Reason: {Reason}",
                     language, skill, invalidEvidenceReason);
-                met = null;
+                met = met is true ? false : null;
                 confidence = 0;
                 evidenceEntry = null;
             }

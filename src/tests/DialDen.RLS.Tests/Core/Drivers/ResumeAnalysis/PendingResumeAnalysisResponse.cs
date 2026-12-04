@@ -35,9 +35,9 @@ public sealed class PendingResumeAnalysisResponse : IAsyncDisposable
         var address = _host.Services.GetRequiredService<IServer>()
             .Features.Get<IServerAddressesFeature>()?.Addresses.Single()
             ?? throw new InvalidOperationException("The pending resume-analysis host has no listening address.");
-        var callback = new UriBuilder(address) { Host = callbackHost }.Uri;
+        var port = new Uri(address).Port;
         // WireMock appends the incoming path, including its leading slash.
-        return callback.GetLeftPart(UriPartial.Authority);
+        return $"http://{callbackHost}:{port}";
     }
 
     public void Complete(int statusCode, string body) =>

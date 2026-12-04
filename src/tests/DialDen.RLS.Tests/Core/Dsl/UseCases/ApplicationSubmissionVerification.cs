@@ -37,7 +37,8 @@ public sealed class ApplicationSubmissionVerification(
             var result = await driver.ListApplications(postingId);
             result.IsSuccess.ShouldBeTrue(result.IsFailure ? result.Error.ToString() : null);
             var current = result.Value.Single(item => item.Id == application.Id);
-            if (current.ReviewGroup is "Qualified" or "Verify" or "Disqualified" or "ComparisonFailed"
+            if (current.ReviewGroup is "Qualified" or "Verify" or "Disqualified"
+                or "ComparisonFailed"
                 || current.ExtractionStatus == "Failed" || elapsed.Elapsed >= timeout)
                 return current;
             await Task.Delay(TimeSpan.FromSeconds(1));
@@ -46,8 +47,28 @@ public sealed class ApplicationSubmissionVerification(
 
     public async Task EventuallyIsInReviewGroup(ApplicationResponse application, string group)
     {
-        var current = await WaitForEducationAssessment(application);
+        var current = await WaitForReviewGroup(application, group);
         current.ReviewGroup.ShouldBe(group);
+    }
+
+    private async Task<ApplicationResponse> WaitForReviewGroup(ApplicationResponse application, string group)
+    {
+        var elapsed = Stopwatch.StartNew();
+        var timeout = TimeSpan.FromMinutes(12);
+        while (true)
+        {
+            var result = await driver.ListApplications(postingId);
+            result.IsSuccess.ShouldBeTrue(result.IsFailure ? result.Error.ToString() : null);
+            var current = result.Value.Single(item => item.Id == application.Id);
+            if (current.ReviewGroup == group)
+                return current;
+            if (current.ReviewGroup is "Qualified" or "Verify" or "Disqualified"
+                or "ComparisonFailed" or "ExtractionFailed"
+                || current.ExtractionStatus == "Failed"
+                || elapsed.Elapsed >= timeout)
+                return current;
+            await Task.Delay(TimeSpan.FromSeconds(1));
+        }
     }
 
     public async Task EventuallyShowsLanguageRequirementMetBy(
