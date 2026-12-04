@@ -669,6 +669,16 @@
   <data name="Applications_LanguageSkill" xml:space="preserve"><comment>UI text</comment><value>Skill</value></data>
   <data name="Applications_OriginalLanguageProficiency" xml:space="preserve"><comment>UI text</comment><value>Proficiency as stated</value></data>
   <data name="Language_English" xml:space="preserve"><comment>UI text</comment><value>English</value></data>
+  <data name="Applicants_LanguageCriterionMet" xml:space="preserve"><comment>UI text</comment><value>Requirement met: {0}, {1}, {2}</value></data>
+  <data name="Applicants_LanguageCriterionVerify" xml:space="preserve"><comment>UI text</comment><value>Needs review: {0}, {1}, {2}</value></data>
+  <data name="Applicants_EducationCriterionMet" xml:space="preserve"><comment>UI text</comment><value>Requirement met: {0}</value></data>
+  <data name="Applicants_ReviewNote" xml:space="preserve"><comment>UI text</comment><value>Review note</value></data>
+  <data name="Applicants_ReviewDecisionAction" xml:space="preserve"><comment>UI text</comment><value>View or change decision</value></data>
+  <data name="Applicants_LanguageCriterion" xml:space="preserve"><comment>UI text</comment><value>{0}, {1}, {2}</value></data>
+  <data name="Applicants_EducationReviewHeading" xml:space="preserve"><comment>UI text</comment><value>Education requirement</value></data>
+  <data name="Applicants_LanguageReviewHeading" xml:space="preserve"><comment>UI text</comment><value>Language requirements</value></data>
+  <data name="Api_LanguageReviewInvalidNote" xml:space="preserve"><comment>API message: ReviewApplicationLanguage</comment><value>Provide a note of at most 4000 characters.</value></data>
+  <data name="Api_LanguageReviewConflict" xml:space="preserve"><comment>API message: ReviewApplicationLanguage</comment><value>The application changed or the language assessment is unavailable. Refresh and try again.</value></data>
   <data name="Language_French" xml:space="preserve"><comment>UI text</comment><value>French</value></data>
   <data name="LanguageSkill_Spoken" xml:space="preserve"><comment>UI text</comment><value>Spoken</value></data>
   <data name="LanguageSkill_Written" xml:space="preserve"><comment>UI text</comment><value>Written</value></data>
@@ -699,7 +709,7 @@
   <data name="Api_EducationReviewConflict" xml:space="preserve"><comment>API message: review application education</comment><value>The assessment is unavailable or has changed. Reload and try again.</value></data>
   <data name="Applicants_ComparisonDescription" xml:space="preserve"><comment>UI text</comment><value>Review candidates against the posting's criteria and compare their assessments side by side.</value></data>
   <data name="Applicants_ViewDetails" xml:space="preserve"><comment>UI text</comment><value>View candidate details</value></data>
-  <data name="Applicants_MatrixHelp" xml:space="preserve"><comment>UI text</comment><value>Open an assessment to review its evidence, add a note, or change the decision.</value></data>
+  <data name="Applicants_MatrixHelp" xml:space="preserve"><comment>UI text</comment><value>Open an assessment to review its evidence and recruiter note.</value></data>
   <data name="Applicants_EmptyGroup" xml:space="preserve"><comment>UI text</comment><value>No candidates in this group.</value></data>
   <data name="Applicants_Group_Qualified" xml:space="preserve"><comment>UI text</comment><value>Qualified</value></data>
   <data name="Applicants_GroupHelp_Qualified" xml:space="preserve"><comment>UI text</comment><value>All assessed requirements are met or none were specified.</value></data>
@@ -728,10 +738,10 @@
   <data name="Comparison_MatrixHeading" xml:space="preserve"><comment>UI text</comment><value>Criteria-first comparison</value></data>
   <data name="Comparison_Back" xml:space="preserve"><comment>UI text</comment><value>Back to shortlist</value></data>
   <data name="Comparison_Criteria" xml:space="preserve"><comment>UI text</comment><value>Job criteria</value></data>
+  <data name="Comparison_ViewEvidence" xml:space="preserve"><comment>UI text</comment><value>View evidence</value></data>
   <data name="Comparison_Met" xml:space="preserve"><comment>UI text</comment><value>Met</value></data>
   <data name="Comparison_Verify" xml:space="preserve"><comment>UI text</comment><value>Verify</value></data>
   <data name="Comparison_NotMet" xml:space="preserve"><comment>UI text</comment><value>Not met</value></data>
-  <data name="Comparison_ViewAssessment" xml:space="preserve"><comment>UI text</comment><value>View assessment</value></data>
   <data name="Comparison_Overridden" xml:space="preserve"><comment>UI text</comment><value>Recruiter decision</value></data>
   <data name="Comparison_OriginalConfidence" xml:space="preserve"><comment>UI text</comment><value>Original confidence: {0}</value></data>
   <data name="Comparison_NoteLabel" xml:space="preserve"><comment>UI text</comment><value>Note for {0} — {1}</value></data>

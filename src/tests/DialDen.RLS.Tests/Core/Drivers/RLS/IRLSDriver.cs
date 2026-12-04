@@ -21,6 +21,8 @@ public interface IRLSDriver
     Task<Result<byte[], SystemError>> DownloadResume(int postingId, int applicationId);
     Task<Result<VoidValue, SystemError>> ReviewEducation(
         int postingId, int applicationId, bool? overrideMet, string note, int version);
+    Task<Result<VoidValue, SystemError>> ReviewLanguage(
+        int postingId, int applicationId, string language, string skill, bool? overrideMet, string note, int version);
     Task<Result<ComparisonResponse, SystemError>> CompareCandidates(int postingId, IReadOnlyList<int> applicationIds);
 
     /// <summary>

@@ -55,16 +55,28 @@ public sealed class WireMockResumeAnalysisDriver(
     public Task ReturnsInvalidEducation(ExtractedContactInformation contacts) =>
         ConfigureAnalysis(contacts, "invalid", holdResponse: false);
 
-    public Task AssessesEducation(bool? met, double confidence, string? evidence)
+    public Task AssessesCriteria((bool? Met, double Confidence, string? Evidence, int? EvidenceEntry)? education,
+        IReadOnlyList<(string Language, string Skill, bool? Met, double Confidence, int? EvidenceEntry)> languages)
     {
-        var content = JsonSerializer.Serialize(new { met, confidence, evidence });
-        var body = JsonSerializer.Serialize(new
+        object? educationResult = education is { } item
+            ? new
+            {
+                met = item.Met,
+                confidence = item.Confidence,
+                evidence = item.Met is false ? null : item.Evidence,
+                evidenceEntry = item.Met is false ? null : item.EvidenceEntry
+            }
+            : null;
+        var content = JsonSerializer.Serialize(new
         {
-            model = "qwen2.5vl:7b",
-            message = new { role = "assistant", content },
-            done = true,
-            done_reason = "stop"
+            education = educationResult,
+            languages = languages.ToDictionary(item => $"{item.Language}{item.Skill}", item => new
+            {
+                met = item.Met, confidence = item.Confidence,
+                evidenceEntry = item.EvidenceEntry
+            })
         });
+        var body = JsonSerializer.Serialize(new { model = "qwen2.5vl:7b", message = new { role = "assistant", content }, done = true, done_reason = "stop" });
         return mappings.PostAsync(new MappingModel
         {
             Priority = 1,
@@ -73,7 +85,7 @@ public sealed class WireMockResumeAnalysisDriver(
                 Path = mappings.PathFor("/api/chat"),
                 Methods = ["POST"],
                 Body = new BodyModel { Matcher = new MatcherModel
-                    { Name = "WildcardMatcher", Pattern = "*Compare the education data*" } }
+                    { Name = "WildcardMatcher", Pattern = "*Assess every requested criterion*" } }
             },
             Response = new ResponseModel
             {
@@ -93,7 +105,7 @@ public sealed class WireMockResumeAnalysisDriver(
                 Path = mappings.PathFor("/api/chat"),
                 Methods = ["POST"],
                 Body = new BodyModel { Matcher = new MatcherModel
-                    { Name = "WildcardMatcher", Pattern = "*Compare the education data*" } }
+                    { Name = "WildcardMatcher", Pattern = "*Assess every requested criterion*" } }
             },
             Response = new ResponseModel { StatusCode = 503 }
         });
@@ -111,7 +123,7 @@ public sealed class WireMockResumeAnalysisDriver(
                 Path = chatPath,
                 Methods = ["POST"],
                 Body = new BodyModel { Matcher = new MatcherModel
-                    { Name = "WildcardMatcher", Pattern = "*Compare the education data*" } }
+                    { Name = "WildcardMatcher", Pattern = "*Assess every requested criterion*" } }
             },
             Response = new ResponseModel { ProxyUrl = proxyUrl }
         });

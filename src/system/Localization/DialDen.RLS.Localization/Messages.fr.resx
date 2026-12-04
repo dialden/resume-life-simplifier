@@ -669,6 +669,16 @@
   <data name="Applications_LanguageSkill" xml:space="preserve"><comment>UI text</comment><value>Compétence</value></data>
   <data name="Applications_OriginalLanguageProficiency" xml:space="preserve"><comment>UI text</comment><value>Niveau indiqué</value></data>
   <data name="Language_English" xml:space="preserve"><comment>UI text</comment><value>Anglais</value></data>
+  <data name="Applicants_LanguageCriterionMet" xml:space="preserve"><comment>UI text</comment><value>Exigence satisfaite : {0}, {1}, {2}</value></data>
+  <data name="Applicants_LanguageCriterionVerify" xml:space="preserve"><comment>UI text</comment><value>À vérifier : {0}, {1}, {2}</value></data>
+  <data name="Applicants_EducationCriterionMet" xml:space="preserve"><comment>UI text</comment><value>Exigence satisfaite : {0}</value></data>
+  <data name="Applicants_ReviewNote" xml:space="preserve"><comment>UI text</comment><value>Note de révision</value></data>
+  <data name="Applicants_ReviewDecisionAction" xml:space="preserve"><comment>UI text</comment><value>Consulter ou modifier la décision</value></data>
+  <data name="Applicants_LanguageCriterion" xml:space="preserve"><comment>UI text</comment><value>{0}, {1}, {2}</value></data>
+  <data name="Applicants_EducationReviewHeading" xml:space="preserve"><comment>UI text</comment><value>Exigence de formation</value></data>
+  <data name="Applicants_LanguageReviewHeading" xml:space="preserve"><comment>UI text</comment><value>Exigences linguistiques</value></data>
+  <data name="Api_LanguageReviewInvalidNote" xml:space="preserve"><comment>API message: ReviewApplicationLanguage</comment><value>Fournissez une note d'au plus 4000 caractères.</value></data>
+  <data name="Api_LanguageReviewConflict" xml:space="preserve"><comment>API message: ReviewApplicationLanguage</comment><value>La candidature a changé ou l'évaluation linguistique n'est pas disponible. Actualisez et réessayez.</value></data>
   <data name="Language_French" xml:space="preserve"><comment>UI text</comment><value>Français</value></data>
   <data name="LanguageSkill_Spoken" xml:space="preserve"><comment>UI text</comment><value>Parlé</value></data>
   <data name="LanguageSkill_Written" xml:space="preserve"><comment>UI text</comment><value>Écrit</value></data>
@@ -699,7 +709,7 @@
   <data name="Api_EducationReviewConflict" xml:space="preserve"><comment>API message: review application education</comment><value>L'évaluation n'est pas disponible ou a changé. Rechargez la page et réessayez.</value></data>
   <data name="Applicants_ComparisonDescription" xml:space="preserve"><comment>UI text</comment><value>Examinez les candidatures selon les critères de l'offre et comparez leurs évaluations côte à côte.</value></data>
   <data name="Applicants_ViewDetails" xml:space="preserve"><comment>UI text</comment><value>Voir les détails de la candidature</value></data>
-  <data name="Applicants_MatrixHelp" xml:space="preserve"><comment>UI text</comment><value>Ouvrez une évaluation pour examiner les éléments de preuve, ajouter une note ou modifier la décision.</value></data>
+  <data name="Applicants_MatrixHelp" xml:space="preserve"><comment>UI text</comment><value>Ouvrez une évaluation pour examiner les éléments de preuve et la note du recruteur.</value></data>
   <data name="Applicants_EmptyGroup" xml:space="preserve"><comment>UI text</comment><value>Aucune candidature dans ce groupe.</value></data>
   <data name="Applicants_Group_Qualified" xml:space="preserve"><comment>UI text</comment><value>Qualifiées</value></data>
   <data name="Applicants_GroupHelp_Qualified" xml:space="preserve"><comment>UI text</comment><value>Toutes les exigences évaluées sont satisfaites ou aucune exigence n'a été précisée.</value></data>
@@ -728,10 +738,10 @@
   <data name="Comparison_MatrixHeading" xml:space="preserve"><comment>UI text</comment><value>Comparaison par critère</value></data>
   <data name="Comparison_Back" xml:space="preserve"><comment>UI text</comment><value>Retour à la présélection</value></data>
   <data name="Comparison_Criteria" xml:space="preserve"><comment>UI text</comment><value>Critères du poste</value></data>
+  <data name="Comparison_ViewEvidence" xml:space="preserve"><comment>UI text</comment><value>Consulter les preuves</value></data>
   <data name="Comparison_Met" xml:space="preserve"><comment>UI text</comment><value>Satisfait</value></data>
   <data name="Comparison_Verify" xml:space="preserve"><comment>UI text</comment><value>À vérifier</value></data>
   <data name="Comparison_NotMet" xml:space="preserve"><comment>UI text</comment><value>Non satisfait</value></data>
-  <data name="Comparison_ViewAssessment" xml:space="preserve"><comment>UI text</comment><value>Voir l'évaluation</value></data>
   <data name="Comparison_Overridden" xml:space="preserve"><comment>UI text</comment><value>Décision du recruteur</value></data>
   <data name="Comparison_OriginalConfidence" xml:space="preserve"><comment>UI text</comment><value>Confiance initiale : {0}</value></data>
   <data name="Comparison_NoteLabel" xml:space="preserve"><comment>UI text</comment><value>Note pour {0} — {1}</value></data>

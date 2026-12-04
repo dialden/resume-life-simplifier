@@ -1,4 +1,5 @@
 using DialDen.RLS.Abstractions.Applications;
+using DialDen.RLS.Abstractions.Languages;
 
 namespace DialDen.RLS.JobApplications;
 
@@ -8,6 +9,7 @@ public sealed class Application(
 {
     private readonly List<EducationHistoryEntry> _educationHistory = [];
     private readonly List<LanguageHistoryEntry> _languageHistory = [];
+    private readonly List<LanguageAssessment> _languageAssessments = [];
 
     public int Id { get; private set; } = id;
     public int PostingId { get; private set; } = postingId;
@@ -27,6 +29,7 @@ public sealed class Application(
     public string? ExtractedLinkedInUrl { get; private set; }
     public IReadOnlyList<EducationHistoryEntry> EducationHistory => _educationHistory;
     public IReadOnlyList<LanguageHistoryEntry> LanguageHistory => _languageHistory;
+    public IReadOnlyList<LanguageAssessment> LanguageAssessments => _languageAssessments;
     public bool HasExtractedInformation => Status is ApplicationStatus.AwaitingComparison
         or ApplicationStatus.ComparisonFailed or ApplicationStatus.Ready;
     public ExtractedContactInformation? ExtractedContacts => HasExtractedInformation
@@ -42,15 +45,20 @@ public sealed class Application(
             ? _languageHistory.OrderBy(entry => entry.Position).Select(entry => entry.ToExtractedLanguage()).ToArray()
             : null;
 
-    public ApplicationReviewGroup ReviewGroup => GroupFor(Status, EducationAssessment);
+    public ApplicationReviewGroup ReviewGroup => GroupFor(Status, EducationAssessment, LanguageAssessments);
 
-    public static ApplicationReviewGroup GroupFor(ApplicationStatus status, EducationAssessment? assessment) => status switch
+    public static ApplicationReviewGroup GroupFor(
+        ApplicationStatus status, EducationAssessment? assessment, IReadOnlyList<LanguageAssessment> languages) => status switch
     {
         ApplicationStatus.NotProcessed or ApplicationStatus.AwaitingExtraction => ApplicationReviewGroup.AwaitingExtraction,
         ApplicationStatus.ExtractionFailed => ApplicationReviewGroup.ExtractionFailed,
         ApplicationStatus.AwaitingComparison => ApplicationReviewGroup.AwaitingComparison,
         ApplicationStatus.ComparisonFailed => ApplicationReviewGroup.ComparisonFailed,
-        ApplicationStatus.Ready => assessment?.ReviewGroup ?? ApplicationReviewGroup.Qualified,
+        ApplicationStatus.Ready when assessment?.ReviewGroup == ApplicationReviewGroup.Disqualified
+            || languages.Any(language => language.ReviewGroup == ApplicationReviewGroup.Disqualified) => ApplicationReviewGroup.Disqualified,
+        ApplicationStatus.Ready when assessment?.ReviewGroup == ApplicationReviewGroup.Verify
+            || languages.Any(language => language.ReviewGroup == ApplicationReviewGroup.Verify) => ApplicationReviewGroup.Verify,
+        ApplicationStatus.Ready => ApplicationReviewGroup.Qualified,
         _ => throw new InvalidOperationException($"Unknown application status: {status}.")
     };
 
@@ -91,11 +99,21 @@ public sealed class Application(
         ExtractedLinkedInUrl = contacts.LinkedInUrl;
     }
 
-    public void CompleteComparison(bool? met, double confidence, string? evidence)
+    public void CompleteComparison(CriteriaComparisonResult criteria)
     {
         if (Status != ApplicationStatus.AwaitingComparison)
             throw new InvalidOperationException($"Comparison for application {Id} is not pending.");
-        EducationAssessment = new EducationAssessment(met, confidence, evidence);
+        if (criteria.Education is { } education && EducationAssessment is null)
+            EducationAssessment = new EducationAssessment(education.Met, education.Confidence, education.Evidence, education.EvidenceEntry);
+        foreach (var result in criteria.Languages)
+        {
+            var existing = _languageAssessments.SingleOrDefault(item => item.Language == result.Language && item.Skill == result.Skill);
+            if (existing is null)
+                _languageAssessments.Add(new LanguageAssessment(result.Language, result.Skill,
+                    result.RequiredProficiency, result.Met, result.Confidence, result.EvidenceEntry));
+            else
+                existing.Reassess(result);
+        }
         Status = ApplicationStatus.Ready;
     }
 
@@ -111,6 +129,15 @@ public sealed class Application(
         if (Status != ApplicationStatus.Ready || EducationAssessment is null)
             throw new InvalidOperationException($"Application {Id} has no education assessment to review.");
         EducationAssessment = EducationAssessment.Review(overrideMet, note);
+        ReviewVersion = checked(ReviewVersion + 1);
+    }
+
+    public void ReviewLanguage(SupportedLanguage language, LanguageSkill skill, bool? overrideMet, string note)
+    {
+        if (Status != ApplicationStatus.Ready)
+            throw new InvalidOperationException($"Application {Id} is not ready for review.");
+        var assessment = _languageAssessments.Single(item => item.Language == language && item.Skill == skill);
+        assessment.Review(overrideMet, note);
         ReviewVersion = checked(ReviewVersion + 1);
     }
 }

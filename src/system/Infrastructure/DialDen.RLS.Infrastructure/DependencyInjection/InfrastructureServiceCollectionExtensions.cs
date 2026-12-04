@@ -51,7 +51,7 @@ public static class InfrastructureServiceCollectionExtensions
             client.BaseAddress = provider.GetRequiredService<IOptions<OllamaOptions>>().Value.Endpoint;
             client.Timeout = Timeout.InfiniteTimeSpan;
         }).AddHttpMessageHandler<OllamaIdentityHandler>();
-        services.AddHttpClient<IEducationComparison, OllamaComparer>((provider, client) =>
+        services.AddHttpClient<ICriteriaComparison, OllamaComparer>((provider, client) =>
         {
             client.BaseAddress = provider.GetRequiredService<IOptions<OllamaOptions>>().Value.Endpoint;
             client.Timeout = Timeout.InfiniteTimeSpan;

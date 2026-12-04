@@ -10,7 +10,8 @@ public sealed class GivenResumeAnalysis(GivenStage stage) : BaseGiven(stage)
     private bool _holdResponse;
     private bool _fails;
     private bool _invalidEducation;
-    private (bool? Met, double Confidence, string? Evidence)? _assessment;
+    private (bool? Met, double Confidence, string? Evidence, int? EvidenceEntry)? _assessment;
+    private readonly List<(string Language, string Skill, bool? Met, double Confidence, int? EvidenceEntry)> _languageAssessments = [];
     private bool _comparisonFails;
     private bool _holdComparison;
 
@@ -26,9 +27,17 @@ public sealed class GivenResumeAnalysis(GivenStage stage) : BaseGiven(stage)
         return this;
     }
 
-    public GivenResumeAnalysis AssessesEducation(bool? met, double confidence, string? evidence)
+    public GivenResumeAnalysis AssessesEducation(bool? met, double confidence, string? evidence, int? evidenceEntry = null)
     {
-        _assessment = (met, confidence, evidence);
+        evidenceEntry ??= evidence is not null && met is not false ? 0 : null;
+        _assessment = (met, confidence, evidence, evidenceEntry);
+        return this;
+    }
+
+    public GivenResumeAnalysis AssessesLanguage(
+        string language, string skill, bool? met, double confidence, int? evidenceEntry)
+    {
+        _languageAssessments.Add((language, skill, met, confidence, evidenceEntry));
         return this;
     }
     public GivenResumeAnalysis IsUnavailable()
@@ -116,8 +125,8 @@ public sealed class GivenResumeAnalysis(GivenStage stage) : BaseGiven(stage)
             : _education is null
                 ? app.ExternalSystems.ResumeAnalysis.FindsContactInformation(_contacts, _holdResponse)
                 : app.ExternalSystems.ResumeAnalysis.FindsEducation(_contacts, _education, _holdResponse));
-        if (_assessment is { } assessment)
-            await app.ExternalSystems.ResumeAnalysis.AssessesEducation(assessment.Met, assessment.Confidence, assessment.Evidence);
+        if (_assessment is not null || _languageAssessments.Count > 0)
+            await app.ExternalSystems.ResumeAnalysis.AssessesCriteria(_assessment, _languageAssessments);
         if (_comparisonFails)
             await app.ExternalSystems.ResumeAnalysis.FailsEducationComparison();
         if (_holdComparison)

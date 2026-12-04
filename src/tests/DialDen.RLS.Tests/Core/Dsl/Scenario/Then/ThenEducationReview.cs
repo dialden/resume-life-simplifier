@@ -6,15 +6,23 @@ namespace DialDen.RLS.Tests.Core.Dsl.Scenario.Then;
 public sealed class ThenEducationReview<TResponse, TVerification>(ThenStage<TResponse, TVerification> stage)
     where TVerification : ResponseVerification<TResponse>
 {
-    private string _group = "";
-    private bool? _verdict;
-    private string _note = "";
+    private readonly List<Func<EducationReviewVerification, Task>> _checks = [];
 
     public ThenEducationReview<TResponse, TVerification> IsSaved(string group, bool? verdict, string note)
     {
-        _group = group;
-        _verdict = verdict;
-        _note = note;
+        _checks.Add(review => review.IsSaved(group, verdict, note));
+        return this;
+    }
+
+    public ThenEducationReview<TResponse, TVerification> HasNoEvidenceLink()
+    {
+        _checks.Add(review => review.HasNoEvidenceLink());
+        return this;
+    }
+
+    public ThenEducationReview<TResponse, TVerification> HasNoUnmetEducationRequirement()
+    {
+        _checks.Add(review => review.HasNoUnmetEducationRequirement());
         return this;
     }
 
@@ -25,6 +33,7 @@ public sealed class ThenEducationReview<TResponse, TVerification>(ThenStage<TRes
         var execution = await stage.GetExecutionResult();
         if (execution.Result.ShouldSucceed() is not EducationReviewVerification review)
             throw new InvalidOperationException("EducationReview requires reviewing education.");
-        await review.IsSaved(_group, _verdict, _note);
+        foreach (var check in _checks)
+            await check(review);
     }
 }

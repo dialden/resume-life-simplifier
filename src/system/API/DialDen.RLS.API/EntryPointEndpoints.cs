@@ -21,6 +21,7 @@ public static class EntryPointEndpoints
                 new Link("list-applications", "/postings/{id}/applications", "GET"),
                 new Link("download-resume", "/postings/{id}/applications/{applicationId}/resume", "GET"),
                 new Link("review-education", "/postings/{id}/applications/{applicationId}/education-review", "PUT"),
+                new Link("review-language", "/postings/{id}/applications/{applicationId}/language-review/{language}/{skill}", "PUT"),
                 new Link("notifications", "/notifications/stream", "GET")
             ])))
             .WithName("EntryPoint")

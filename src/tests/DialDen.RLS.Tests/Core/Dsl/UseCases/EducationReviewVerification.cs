@@ -17,4 +17,20 @@ public sealed class EducationReviewVerification(
         assessment.OverrideMet.ShouldBe(verdict);
         assessment.Note.ShouldBe(note);
     }
+
+    public async Task HasNoEvidenceLink()
+    {
+        var result = await driver.ListApplications(postingId);
+        result.IsSuccess.ShouldBeTrue(result.IsFailure ? result.Error.ToString() : null);
+        var application = result.Value.Single(item => item.Id == applicationId);
+        application.EducationAssessment.ShouldNotBeNull().EvidenceEntry.ShouldBeNull();
+    }
+
+    public async Task HasNoUnmetEducationRequirement()
+    {
+        var result = await driver.ListApplications(postingId);
+        result.IsSuccess.ShouldBeTrue(result.IsFailure ? result.Error.ToString() : null);
+        var application = result.Value.Single(item => item.Id == applicationId);
+        application.UnmetRequirements.ShouldNotBeNull().Education.ShouldBeNull();
+    }
 }

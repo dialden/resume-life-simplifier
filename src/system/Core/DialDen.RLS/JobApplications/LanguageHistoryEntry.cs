@@ -26,14 +26,7 @@ public sealed class LanguageHistoryEntry(
             return null;
 
         var original = information.Proficiency?.Trim();
-        var proficiency = original?.ToLowerInvariant() switch
-        {
-            "beginner" or "débutant" or "débutante" or "debutant" or "debutante" => LanguageProficiency.Beginner,
-            "intermediate" or "intermédiaire" or "intermediaire" => LanguageProficiency.Intermediate,
-            "advanced" or "avancé" or "avancée" or "avance" or "avancee" or "fluent" => LanguageProficiency.Advanced,
-            _ => (LanguageProficiency?)null
-        };
-        return new LanguageHistoryEntry(position, language, proficiency, information.Skill,
-            proficiency is null && !string.IsNullOrEmpty(original) ? original : null);
+        return new LanguageHistoryEntry(position, language, null, information.Skill,
+            string.IsNullOrEmpty(original) ? null : original);
     }
 }

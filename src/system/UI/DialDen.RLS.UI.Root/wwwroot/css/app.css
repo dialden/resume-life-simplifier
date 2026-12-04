@@ -325,10 +325,17 @@ h3 { font-size: 1rem; font-weight: 650; line-height: 1.5; }
 .applicant-extraction-empty { margin: 16px 0 0; font-size: 0.85rem; color: var(--workspace-muted); }
 .applicant-review { grid-column: 1 / -1; padding: 20px; border: 1px solid var(--workspace-border); border-radius: 8px; }
 .applicant-review .comparison-override-actions { margin-top: 16px; }
+.applicant-language-reviews, .applicant-education-reviews { margin-top: 20px; }
+.applicant-language-reviews h4, .applicant-education-reviews h4 { margin: 0 0 12px; font-size: .85rem; }
+.applicant-language-reviews .applicant-review + .applicant-review,
+.applicant-education-reviews .applicant-review + .applicant-review { margin-top: 10px; }
 .applicant-education { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--workspace-border); }
 .applicant-education h5 { margin: 0; font-size: 0.85rem; color: var(--workspace-ink); }
 .applicant-education-list { display: grid; gap: 16px; margin: 16px 0 0; padding: 0; list-style: none; }
 .applicant-education-list > li { padding: 16px; border: 1px solid var(--workspace-border); border-radius: 8px; background: #fff; }
+.applicant-education-list > li.applicant-entry--met { border-color: #70ad8d; background: #f0faf4; }
+.applicant-criterion-match { display: flex; align-items: flex-start; gap: 7px; margin: 14px 0 0; color: #17684d; font-size: .8rem; font-weight: 600; overflow-wrap: anywhere; }
+.applicant-education-list .applicant-review { margin-top: 12px; padding: 12px 0 0; border: 0; border-top: 1px solid #b9d8c6; border-radius: 0; }
 .applicant-education-fields { padding-left: 0; }
 .comparison-intro, .comparison-matrix-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 20px; margin-bottom: 16px; }
 .comparison-intro p, .comparison-matrix-toolbar p, .comparison-selection-help, .comparison-scroll-hint { margin-top: 6px; color: var(--workspace-muted); font-size: .85rem; line-height: 1.6; }
@@ -357,11 +364,12 @@ h3 { font-size: 1rem; font-weight: 650; line-height: 1.5; }
 .comparison-column-name, .comparison-criterion-kind, .comparison-criterion-title { display: block; }
 .comparison-criterion-kind { margin-bottom: 8px; color: var(--workspace-muted); font-size: .68rem; text-transform: uppercase; letter-spacing: .06em; }
 .comparison-criterion-title { font-size: .82rem; line-height: 1.5; }
-.comparison-evidence summary { cursor: pointer; list-style: none; }
-.comparison-evidence summary:focus-visible { outline: 3px solid var(--brand-focus); outline-offset: -3px; }
-.comparison-evidence summary::-webkit-details-marker { display: none; }
+.comparison-evidence-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .comparison-verdict { display: inline-flex; align-items: center; gap: 5px; padding: 5px 9px; border-radius: 999px; font-size: .75rem; font-weight: 650; }
-.comparison-evidence-link { display: block; margin-top: 10px; color: var(--workspace-primary); font-size: .76rem; font-weight: 600; }
+.comparison-evidence-criterion { flex: 1 1 180px; min-width: 0; margin: 0; color: inherit; font-size: .76rem; font-weight: 600; }
+.applicant-review-action { display: inline-flex; flex: 0 1 auto; align-items: center; justify-content: center; gap: 6px; padding: 7px 10px; border: 1px solid var(--workspace-border); border-radius: 6px; background: var(--workspace-surface-alt); color: var(--workspace-primary); font: inherit; font-size: .75rem; font-weight: 650; line-height: 1.2; cursor: pointer; }
+.applicant-review-action:hover { border-color: var(--workspace-primary); background: var(--workspace-surface); }
+.applicant-review-action:focus-visible { outline: 3px solid var(--brand-focus); outline-offset: 2px; }
 .comparison-evidence-body { margin-top: 16px; font-size: .78rem; line-height: 1.55; }
 .comparison-evidence-label { color: var(--workspace-muted); }
 .comparison-override-label { color: var(--workspace-primary); font-weight: 700; margin-bottom: 8px; }

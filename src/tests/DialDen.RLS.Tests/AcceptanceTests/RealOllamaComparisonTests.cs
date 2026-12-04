@@ -8,6 +8,61 @@ public class RealOllamaComparisonTests(TestHarness harness)
     [Trait("Category", "Acceptance")]
     [Trait("ExternalSystems", "Real")]
     [Theory, CombinatorialData]
+    public async Task NativeFrenchSpeakerMeetsBeginnerSpokenRequirement(
+        [CombinatorialValues(Channel.API)] Channel channel)
+    {
+        await harness.For(ExternalSystems.Real).Through(channel)
+            .Given().Posting().WithLanguageRequirements(frenchSpeaking: "Beginner").PublishedTo()
+            .When().ApplyToPosting().WithResume(Resumes.SingleColumn()
+                .AddSection("Langues", "Français parlé : Langue maternelle")
+                .As(ResumeFormat.Docx))
+            .Then().ShouldSucceed()
+                .And().ApplicationForPosting("posting")
+                    .EventuallyShowsLanguageRequirementMetBy("French", "Spoken", "Beginner", 0);
+    }
+
+    [Trait("Category", "Acceptance")]
+    [Trait("ExternalSystems", "Real")]
+    [Theory, CombinatorialData]
+    public async Task EachRequestedLanguageSkillHasExactlyOneAssessment(
+        [CombinatorialValues(Channel.API)] Channel channel)
+    {
+        await harness.For(ExternalSystems.Real).Through(channel)
+            .Given().Posting().WithLanguageRequirements(
+                frenchSpeaking: "Advanced", frenchWriting: "Intermediate",
+                englishSpeaking: "Intermediate", englishWriting: "Advanced").PublishedTo()
+            .When().ApplyToPosting().WithResume(Resumes.SingleColumn()
+                .AddSection("Languages",
+                    "French: spoken Advanced, written Advanced\nEnglish: spoken Advanced, written Advanced")
+                .As(ResumeFormat.Docx))
+            .Then().ShouldSucceed()
+                .And().ApplicationForPosting("posting")
+                    .EventuallyHasLanguageAssessmentsFor(
+                        ("French", "Spoken", "Advanced"), ("French", "Written", "Intermediate"),
+                        ("English", "Spoken", "Intermediate"), ("English", "Written", "Advanced"));
+    }
+
+    [Trait("Category", "Acceptance")]
+    [Trait("ExternalSystems", "Real")]
+    [Theory, CombinatorialData]
+    public async Task LanguageWithoutStatedProficiencyDoesNotMeetTheRequirement(
+        [CombinatorialValues(Channel.API)] Channel channel,
+        [CombinatorialValues(ResumeFormat.Docx)] ResumeFormat format)
+    {
+        await harness.For(ExternalSystems.Real).Through(channel)
+            .Given().Posting().WithLanguageRequirements(frenchSpeaking: "Advanced").PublishedTo()
+            .When().ApplyToPosting().WithResume(Resumes.SingleColumn()
+                .AddSection("Languages", "French (spoken)")
+                .As(format))
+            .Then().ShouldSucceed()
+                .And().ApplicationForPosting("posting")
+                    .EventuallyIsInReviewGroup("Disqualified")
+                    .EventuallyShowsLanguageRequirementConfidenceAtLeast("French", "Spoken", 0.85);
+    }
+
+    [Trait("Category", "Acceptance")]
+    [Trait("ExternalSystems", "Real")]
+    [Theory, CombinatorialData]
     public async Task RecruitersCanSeeDefaultResumeContactInformation(
         [CombinatorialValues(Channel.API)] Channel channel,
         [CombinatorialValues(ResumeFormat.Docx)] ResumeFormat format)
