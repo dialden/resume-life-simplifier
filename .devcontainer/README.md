@@ -248,6 +248,14 @@ generates local, Git-ignored API and UI launch settings with `http` and `https`
 profiles, preserving Swagger and Blazor browser debugging support. VS Code's
 API and UI debug configurations use `API_HTTP_URL` and `UI_HTTP_URL`.
 
+The default HTTP ports are `15294` for the API and `15133` for the UI.
+Both are explicitly forwarded with matching host ports, required because the
+browser debugger and UI API settings use these addresses. If Windows reserves
+either port or another process occupies it, choose an available port and update
+both [.env](./.env) and the `forwardPorts` and `portsAttributes` entries in
+[devcontainer.json](./devcontainer.json). Do not remove Windows port reservations.
+PostgreSQL port `5432` is published by Compose and needs no VS Code forwarding.
+
 The UI debugger explicitly selects the `http` launch profile and runs with
 `--no-build`. Its `build ui` pre-launch task builds the app before debugging;
 startup reuses that output instead of running a second build under the debugger.

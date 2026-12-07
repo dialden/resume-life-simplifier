@@ -10,8 +10,17 @@
 	  "workspaceFolder": "/workspaces/resume-life-simplifier",
 	"postCreateCommand": "./.devcontainer/post-create.cs",
 	"waitFor": "postCreateCommand",
-	// Use 'forwardPorts' to make a list of ports inside the container available locally.
-	"forwardPorts": [5191, 5294, 5432],
+	"forwardPorts": [15133, 15294],
+	"portsAttributes": {
+		"15133": {
+			"label": "RLS UI",
+			"requireLocalPort": true
+		},
+		"15294": {
+			"label": "RLS API",
+			"requireLocalPort": true
+		}
+	},
 	"containerEnv": {
 	    "WORKSPACE_ROOT": "${containerWorkspaceFolder}", // Set the workspace root for powershell scripts
 		// This is needed to run the browser tests in the dev container in headed mode.
