@@ -152,6 +152,49 @@ public class RealOllamaComparisonTests(TestHarness harness)
     [Trait("Category", "Acceptance")]
     [Trait("ExternalSystems", "Real")]
     [Theory, CombinatorialData]
+    public async Task CandidatesWithMultipleDegreesIncludingNursingQualifyForNursingDecRequirement(
+        [CombinatorialValues(Channel.API)] Channel channel,
+        [CombinatorialValues(ResumeFormat.Docx)] ResumeFormat format)
+    {
+        const string qualification = "Baccalauréat en sciences infirmières";
+        await harness.For(ExternalSystems.Real).Through(channel)
+            .Given().Posting().WithRequiredEducation("DEC en Soins infirmiers").PublishedTo()
+            .When().ApplyToPosting().WithResume(Resumes.SingleColumn()
+                .AddSection("Formation",
+                    "Université Fédérale de Bahia, Brésil\nMaîtrise en Santé communautaire\nNovembre 2014\n\n" +
+                    $"Université Fédérale de Bahia, Brésil\n{qualification}\nDécembre 2004")
+                .As(format))
+            .Then().ShouldSucceed()
+                .And().ApplicationForPosting("posting")
+                    .EventuallyHasExtractedEducation(
+                        ("Université Fédérale de Bahia, Brésil", "Maîtrise en Santé communautaire", "Novembre 2014", null),
+                        ("Université Fédérale de Bahia, Brésil", qualification, "Décembre 2004", null))
+                    .EventuallyQualifiesWithEducationEvidenceFrom(qualification);
+    }
+
+    [Trait("Category", "Acceptance")]
+    [Trait("ExternalSystems", "Real")]
+    [Theory, CombinatorialData]
+    public async Task CandidatesWithMultipleUnrelatedDegreesDoNotMeetNursingRequirement(
+        [CombinatorialValues(Channel.API)] Channel channel,
+        [CombinatorialValues(ResumeFormat.Docx)] ResumeFormat format)
+    {
+        await harness.For(ExternalSystems.Real).Through(channel)
+            .Given().Posting().WithRequiredEducation("DEC en soins infirmiers").PublishedTo()
+            .When().ApplyToPosting().WithResume(Resumes.SingleColumn()
+                .AddSection("Formation", "Maîtrise en physique\nBaccalauréat en informatique")
+                .As(format))
+            .Then().ShouldSucceed()
+                .And().ApplicationForPosting("posting")
+                    .EventuallyHasExtractedEducation(
+                        (null, "Maîtrise en physique", null, null),
+                        (null, "Baccalauréat en informatique", null, null))
+                    .EventuallyIsDisqualified();
+    }
+
+    [Trait("Category", "Acceptance")]
+    [Trait("ExternalSystems", "Real")]
+    [Theory, CombinatorialData]
     public async Task CandidatesWithEquivalentNursingProgramNamesQualifyForNursingDecRequirement(
         [CombinatorialValues(Channel.API)] Channel channel,
         [CombinatorialValues(ResumeFormat.Docx)] ResumeFormat format)

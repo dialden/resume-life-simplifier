@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using DialDen.RLS.Tests.Core.Clients;
 using DialDen.RLS.Tests.Core.Drivers.RLS.Dtos;
@@ -10,6 +11,7 @@ public sealed class WireMockResumeAnalysisDriver(
 {
     private PendingResumeAnalysisResponse? _pendingResponse;
     private PendingResumeAnalysisResponse? _pendingComparison;
+    private int _educationCount;
 
     public async Task FailsAnalysis()
     {
@@ -58,18 +60,21 @@ public sealed class WireMockResumeAnalysisDriver(
     public Task AssessesCriteria((bool? Met, double Confidence, string? Evidence, int? EvidenceEntry)? education,
         IReadOnlyList<(string Language, string Skill, bool? Met, double Confidence, int? EvidenceEntry)> languages)
     {
-        object? educationResult = education is { } item
-            ? new
-            {
-                candidateEducation = new { discipline = (string?)null, level = (string?)null },
-                requiredEducation = new { discipline = (string?)null, level = (string?)null },
-                basis = "Assessment of the candidate's discipline and academic level against the required minimum.",
-                met = item.Met,
-                confidence = item.Confidence,
-                evidence = item.Met is false ? null : item.Evidence,
-                evidenceEntry = item.Met is false ? null : item.EvidenceEntry
-            }
-            : null;
+        Dictionary<string, object?>? educationResult = null;
+        if (education is { } item)
+        {
+            educationResult = new();
+            if (_educationCount > 1)
+                educationResult["entryReviews"] = Enumerable.Range(0, _educationCount)
+                    .ToDictionary(index => index.ToString(CultureInfo.InvariantCulture), _ => "Education assessment.");
+            educationResult["candidateEducation"] = new { discipline = (string?)null, level = (string?)null };
+            educationResult["requiredEducation"] = new { discipline = (string?)null, level = (string?)null };
+            educationResult["basis"] = "Assessment of the candidate's discipline and academic level against the required minimum.";
+            educationResult["met"] = item.Met;
+            educationResult["confidence"] = item.Confidence;
+            educationResult["evidence"] = item.Met is false ? null : item.Evidence;
+            educationResult["evidenceEntry"] = item.Met is false ? null : item.EvidenceEntry;
+        }
         var content = JsonSerializer.Serialize(new
         {
             education = educationResult,
@@ -136,6 +141,7 @@ public sealed class WireMockResumeAnalysisDriver(
         ExtractedContactInformation contacts, object education, bool holdResponse,
         IReadOnlyList<ExtractedLanguage>? languages = null)
     {
+        _educationCount = education is IReadOnlyList<ExtractedEducation> entries ? entries.Count : 0;
         await mappings.ResetAsync();
         await ConfigureIdentityMetadata();
         var fields = new Dictionary<string, object?>

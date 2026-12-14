@@ -122,6 +122,10 @@ Similar wording alone is not equivalence, and a higher credential must still be 
 required field; evidence must still come verbatim from the extracted entry.
 The request separates the candidate's actual education from the posting's minimum,
 preserves readable Unicode program names, and includes only relevant comparison instructions.
+Extracted languages are omitted from the request when no language is required.
+When several education entries are present, Ollama is asked to consider each entry
+and provide a brief review of each before selecting evidence, preferring a qualifying
+degree in the required discipline over a higher degree in a broader or related field.
 In the same call, the structured education response first asks Ollama to interpret the
 candidate's and posting's disciplines and credential levels independently, then explain
 the comparison before returning its verdict. This encourages comparison of academic
