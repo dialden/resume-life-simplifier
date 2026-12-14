@@ -249,6 +249,29 @@ public class RealOllamaComparisonTests(TestHarness harness)
     [Trait("Category", "Acceptance")]
     [Trait("ExternalSystems", "Real")]
     [Theory, CombinatorialData]
+    public async Task CandidatesWithCollegeNursingAndSecondaryEducationQualifyForNursingDecRequirement(
+        [CombinatorialValues(Channel.API)] Channel channel,
+        [CombinatorialValues(ResumeFormat.Docx)] ResumeFormat format)
+    {
+        const string qualification = "Soins infirmiers";
+        await harness.For(ExternalSystems.Real).Through(channel)
+            .Given().Posting().WithRequiredEducation("DEC en Soins infirmiers").PublishedTo()
+            .When().ApplyToPosting().WithResume(Resumes.SingleColumn()
+                .AddSection("Formation",
+                    $"Collège François-Xavier Garneau\n{qualification}\n2021\n\n" +
+                    "École secondaire Donnacona\ndiplôme d'études secondaires\n2017")
+                .As(format))
+            .Then().ShouldSucceed()
+                .And().ApplicationForPosting("posting")
+                    .EventuallyHasExtractedEducation(
+                        ("Collège François-Xavier Garneau", qualification, "2021", null),
+                        ("École secondaire Donnacona", "diplôme d'études secondaires", "2017", null))
+                    .EventuallyQualifiesWithEducationEvidenceFrom(qualification);
+    }
+
+    [Trait("Category", "Acceptance")]
+    [Trait("ExternalSystems", "Real")]
+    [Theory, CombinatorialData]
     public async Task CandidatesWithLesserMatchingEducationAreDisqualified(
         [CombinatorialValues(Channel.API)] Channel channel,
         [CombinatorialValues(ResumeFormat.Docx)] ResumeFormat format)

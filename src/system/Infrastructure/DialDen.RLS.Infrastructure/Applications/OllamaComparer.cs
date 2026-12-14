@@ -35,11 +35,17 @@ internal sealed class OllamaComparer(
         in the same sector or sharing a broad subject does not make two disciplines
         equivalent. Use the chosen entry consistently for candidateEducation, basis,
         evidence, and evidenceEntry.
-        Before choosing evidence, complete entryReviews: for each education array
-        index, describe that entry's own discipline and level and whether it is
-        directly in the requested discipline, merely related, or different. Compare
-        all entries, then select the qualifying entry most directly in the requested
-        discipline.
+        Before choosing evidence, complete entryReviews for each education array index.
+        Identify its discipline and specific credential, using its institution and
+        program together when the credential is unstated. In comparison, explain its
+        discipline and credential level relative to the requirement, then set
+        meetsRequirement for that entry alone. If any entry meets the requirement,
+        the overall verdict is met=true. Select the qualifying entry most directly
+        in the requested discipline.
+        For example, if the minimum is a college diploma in computer science and
+        the candidate has both a master's in business and a bachelor's in computer
+        science, select the bachelor's in computer science: it is in the required
+        field and exceeds the minimum. The higher unrelated degree does not cancel it.
         """ : "")}}
         First interpret candidateEducation and requiredEducation independently:
         discipline is the underlying profession or academic subject, expressed in English,
@@ -123,8 +129,21 @@ internal sealed class OllamaComparer(
             required = new[] { "discipline", "level" },
             additionalProperties = false
         };
+        var reviewSchema = new
+        {
+            type = "object",
+            properties = new
+            {
+                discipline = new { type = "string" },
+                credential = new { type = "string" },
+                comparison = new { type = "string" },
+                meetsRequirement = new { type = new[] { "boolean", "null" } }
+            },
+            required = new[] { "discipline", "credential", "comparison", "meetsRequirement" },
+            additionalProperties = false
+        };
         var reviewProperties = Enumerable.Range(0, education.Count)
-            .ToDictionary(index => index.ToString(CultureInfo.InvariantCulture), _ => new { type = "string" });
+            .ToDictionary(index => index.ToString(CultureInfo.InvariantCulture), _ => reviewSchema);
         object CriterionSchema(object verdictSchema, object evidenceSchema, object entrySchema)
         {
             var properties = new Dictionary<string, object>();
@@ -330,8 +349,7 @@ internal sealed class OllamaComparer(
             if (reviews.ValueKind != JsonValueKind.Object
                 || !reviews.EnumerateObject().Select(property => property.Name).Order(StringComparer.Ordinal)
                     .SequenceEqual(expectedKeys)
-                || reviews.EnumerateObject().Any(property => property.Value.ValueKind != JsonValueKind.String
-                    || string.IsNullOrWhiteSpace(property.Value.GetString())))
+                || reviews.EnumerateObject().Any(property => !IsValidEducationEntryReview(property.Value)))
                 throw new InvalidDataException("The education entry reviews are invalid.");
         }
         ValidateEducationInterpretation(value.GetProperty("candidateEducation"));
@@ -357,6 +375,16 @@ internal sealed class OllamaComparer(
         }
         return new(met, confidence, evidence, evidenceEntry);
     }
+
+    private static bool IsValidEducationEntryReview(JsonElement review) =>
+        review.ValueKind == JsonValueKind.Object
+        && review.EnumerateObject().Select(property => property.Name).Order(StringComparer.Ordinal)
+            .SequenceEqual(new[] { "comparison", "credential", "discipline", "meetsRequirement" })
+        && new[] { "comparison", "credential", "discipline" }.All(name =>
+            review.GetProperty(name).ValueKind == JsonValueKind.String
+            && !string.IsNullOrWhiteSpace(review.GetProperty(name).GetString()))
+        && review.GetProperty("meetsRequirement").ValueKind is
+            JsonValueKind.True or JsonValueKind.False or JsonValueKind.Null;
 
     private static void ValidateEducationInterpretation(JsonElement value)
     {

@@ -66,7 +66,13 @@ public sealed class WireMockResumeAnalysisDriver(
             educationResult = new();
             if (_educationCount > 1)
                 educationResult["entryReviews"] = Enumerable.Range(0, _educationCount)
-                    .ToDictionary(index => index.ToString(CultureInfo.InvariantCulture), _ => "Education assessment.");
+                    .ToDictionary(index => index.ToString(CultureInfo.InvariantCulture), _ => new
+                    {
+                        discipline = "Assessed discipline",
+                        credential = "Assessed credential",
+                        comparison = "Education assessment",
+                        meetsRequirement = (bool?)null
+                    });
             educationResult["candidateEducation"] = new { discipline = (string?)null, level = (string?)null };
             educationResult["requiredEducation"] = new { discipline = (string?)null, level = (string?)null };
             educationResult["basis"] = "Assessment of the candidate's discipline and academic level against the required minimum.";
