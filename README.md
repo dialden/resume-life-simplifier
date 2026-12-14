@@ -114,6 +114,26 @@ If no requirements are specified, the candidate is ready without a comparison.
 Education or language requirements without valid résumé support are not met.
 Education assessments retain a validated text excerpt; language assessments instead
 link to the supporting extracted résumé entry, without returning a separate text excerpt.
+The education comparison prompt asks Ollama to consider the institution and program
+together when a credential level is unstated, without assuming every college program
+is a DEC. It evaluates field equivalence by meaning, including synonyms, translations,
+and academic or professional terminology, separately from regional credential levels.
+Similar wording alone is not equivalence, and a higher credential must still be in the
+required field; evidence must still come verbatim from the extracted entry.
+The request separates the candidate's actual education from the posting's minimum,
+preserves readable Unicode program names, and includes only relevant comparison instructions.
+In the same call, the structured education response first asks Ollama to interpret the
+candidate's and posting's disciplines and credential levels independently, then explain
+the comparison before returning its verdict. This encourages comparison of academic
+meaning rather than literal program titles; there is no qualification-name whitelist.
+Equivalent programs at the same level satisfy the minimum too; differing technical,
+professional, academic, or historical titles alone must not reverse that conclusion.
+These interpretations and comparison text are validated structurally but are not persisted
+or used by C# to calculate or override the model's verdict. Positive response alternatives
+bind the evidence to a source qualification and its entry index. Qualifications longer
+than the 4000-character evidence limit allow a shorter excerpt, still validated against
+that source entry. The configured model, single comparison call, and inference options
+are unchanged.
 Ambiguous verdicts with a linked entry and positive assessments below 85% confidence
 require human verification. The comparison prompt explicitly requires an unmet language
 verdict when the skill or proficiency is unspecified, and forbids using the posting's

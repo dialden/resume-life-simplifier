@@ -61,6 +61,9 @@ public sealed class WireMockResumeAnalysisDriver(
         object? educationResult = education is { } item
             ? new
             {
+                candidateEducation = new { discipline = (string?)null, level = (string?)null },
+                requiredEducation = new { discipline = (string?)null, level = (string?)null },
+                basis = "Assessment of the candidate's discipline and academic level against the required minimum.",
                 met = item.Met,
                 confidence = item.Confidence,
                 evidence = item.Met is false ? null : item.Evidence,

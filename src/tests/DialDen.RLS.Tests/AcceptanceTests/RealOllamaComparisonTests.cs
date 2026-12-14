@@ -134,6 +134,78 @@ public class RealOllamaComparisonTests(TestHarness harness)
     [Trait("Category", "Acceptance")]
     [Trait("ExternalSystems", "Real")]
     [Theory, CombinatorialData]
+    public async Task CandidatesWithNursingScienceBachelorsQualifyForNursingDecRequirement(
+        [CombinatorialValues(Channel.API)] Channel channel,
+        [CombinatorialValues(ResumeFormat.Docx)] ResumeFormat format)
+    {
+        const string qualification = "Baccalauréat en sciences infirmières";
+        await harness.For(ExternalSystems.Real).Through(channel)
+            .Given().Posting().WithRequiredEducation("DEC en soins infirmiers").PublishedTo()
+            .When().ApplyToPosting().WithResume(Resumes.SingleColumn()
+                .AddSection("Formation", qualification)
+                .As(format))
+            .Then().ShouldSucceed()
+                .And().ApplicationForPosting("posting")
+                    .EventuallyQualifiesWithEducationEvidenceFrom(qualification);
+    }
+
+    [Trait("Category", "Acceptance")]
+    [Trait("ExternalSystems", "Real")]
+    [Theory, CombinatorialData]
+    public async Task CandidatesWithEquivalentNursingProgramNamesQualifyForNursingDecRequirement(
+        [CombinatorialValues(Channel.API)] Channel channel,
+        [CombinatorialValues(ResumeFormat.Docx)] ResumeFormat format)
+    {
+        const string qualification = "DEC en techniques infirmières";
+        await harness.For(ExternalSystems.Real).Through(channel)
+            .Given().Posting().WithRequiredEducation("DEC en soins infirmiers").PublishedTo()
+            .When().ApplyToPosting().WithResume(Resumes.SingleColumn()
+                .AddSection("Formation", qualification)
+                .As(format))
+            .Then().ShouldSucceed()
+                .And().ApplicationForPosting("posting")
+                    .EventuallyQualifiesWithEducationEvidenceFrom(qualification);
+    }
+
+    [Trait("Category", "Acceptance")]
+    [Trait("ExternalSystems", "Real")]
+    [Theory, CombinatorialData]
+    public async Task CandidatesWithDatedEquivalentNursingDiplomasQualifyWithoutLanguageRequirements(
+        [CombinatorialValues(Channel.API)] Channel channel,
+        [CombinatorialValues(ResumeFormat.Docx)] ResumeFormat format)
+    {
+        const string qualification = "DEC en techniques infirmières";
+        await harness.For(ExternalSystems.Real).Through(channel)
+            .Given().Posting().WithRequiredEducation("DEC en Soins infirmiers").PublishedTo()
+            .When().ApplyToPosting().WithResume(Resumes.SingleColumn()
+                .AddSection("Formation", $"Cégep François-Xavier-Garneau\n{qualification}\nMai 1989")
+                .AddSection("Langues", "Français parlé")
+                .As(format))
+            .Then().ShouldSucceed()
+                .And().ApplicationForPosting("posting")
+                    .EventuallyQualifiesWithEducationEvidenceFrom(qualification);
+    }
+
+    [Trait("Category", "Acceptance")]
+    [Trait("ExternalSystems", "Real")]
+    [Theory, CombinatorialData]
+    public async Task CandidatesWithNursingEducationAtQuebecCollegeQualifyForDecRequirement(
+        [CombinatorialValues(Channel.API)] Channel channel,
+        [CombinatorialValues(ResumeFormat.Docx)] ResumeFormat format)
+    {
+        await harness.For(ExternalSystems.Real).Through(channel)
+            .Given().Posting().WithRequiredEducation("DEC en soins infirmiers").PublishedTo()
+            .When().ApplyToPosting().WithResume(Resumes.SingleColumn()
+                .AddSection("Formation", "Soins infirmiers\nCollège François-Xavier Garneau")
+                .As(format))
+            .Then().ShouldSucceed()
+                .And().ApplicationForPosting("posting")
+                    .EventuallyQualifies();
+    }
+
+    [Trait("Category", "Acceptance")]
+    [Trait("ExternalSystems", "Real")]
+    [Theory, CombinatorialData]
     public async Task CandidatesWithLesserMatchingEducationAreDisqualified(
         [CombinatorialValues(Channel.API)] Channel channel,
         [CombinatorialValues(ResumeFormat.Docx)] ResumeFormat format)
@@ -142,6 +214,23 @@ public class RealOllamaComparisonTests(TestHarness harness)
             .Given().Posting().WithRequiredEducation("BAC en soins infirmiers").PublishedTo()
             .When().ApplyToPosting().WithResume(Resumes.SingleColumn()
                 .AddSection("Education", "DEC en soins infirmiers")
+                .As(format))
+            .Then().ShouldSucceed()
+                .And().ApplicationForPosting("posting")
+                    .EventuallyIsDisqualified();
+    }
+
+    [Trait("Category", "Acceptance")]
+    [Trait("ExternalSystems", "Real")]
+    [Theory, CombinatorialData]
+    public async Task CandidatesWithHigherEducationInAnUnrelatedFieldAreDisqualified(
+        [CombinatorialValues(Channel.API)] Channel channel,
+        [CombinatorialValues(ResumeFormat.Docx)] ResumeFormat format)
+    {
+        await harness.For(ExternalSystems.Real).Through(channel)
+            .Given().Posting().WithRequiredEducation("DEC en soins infirmiers").PublishedTo()
+            .When().ApplyToPosting().WithResume(Resumes.SingleColumn()
+                .AddSection("Formation", "Baccalauréat en informatique")
                 .As(format))
             .Then().ShouldSucceed()
                 .And().ApplicationForPosting("posting")
