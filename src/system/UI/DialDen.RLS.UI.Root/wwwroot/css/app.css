@@ -82,6 +82,7 @@ h3 { font-size: 1rem; font-weight: 650; line-height: 1.5; }
     padding: 36px 20px 20px;
     background: var(--brand-sidebar-background);
     color: var(--brand-sidebar-text);
+    border-right: 1px solid var(--brand-border);
     display: flex;
     flex-direction: column;
 }
@@ -194,9 +195,9 @@ h3 { font-size: 1rem; font-weight: 650; line-height: 1.5; }
 .posting-list { list-style: none; padding: 0; margin: 0; }
 .posting-list > li + li { border-top: 1px solid var(--workspace-border); }
 .posting-list-item { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; padding-right: 28px; }
+.posting-list-item:hover, .posting-list-item:has(.posting-selection input:checked) { background: var(--workspace-primary-soft); }
 .posting-selection { padding: 0 0 0 28px; }
 .posting-row { min-width: 0; padding: 22px 24px 22px 16px; display: flex; align-items: center; gap: 16px; text-decoration: none; color: var(--workspace-ink); }
-.posting-row:hover { background: var(--workspace-primary-soft); }
 .posting-row:focus-visible { outline-offset: -4px; }
 .posting-list-actions { display: flex; justify-content: flex-end; padding: 16px 28px; border-bottom: 1px solid var(--workspace-border); background: var(--workspace-surface-alt); }
 .publishing-channels { flex: 1 1 320px; min-width: 0; margin: 0; padding: 0; border: 0; }
@@ -410,7 +411,7 @@ h3 { font-size: 1rem; font-weight: 650; line-height: 1.5; }
 }
 
 @media (max-width: 760px) {
-    .workspace-sidebar { position: static; width: 100%; padding: 20px; }
+    .workspace-sidebar { position: static; width: 100%; padding: 20px; border-right: 0; border-bottom: 1px solid var(--brand-border); }
     .brand { justify-content: flex-start; min-height: 64px; padding: 8px 12px; }
     .brand-logo-full { display: none; }
     .brand-mobile-lockup { display: flex; align-items: center; gap: 12px; }
@@ -530,7 +531,7 @@ h3 { font-size: 1rem; font-weight: 650; line-height: 1.5; }
     inset: 20vh 0 auto 0;
     margin: 0 auto;
     object-fit: contain;
-    animation: loading-flower-spin 4.5s linear infinite;
+    animation: loading-flower-spin 9s linear infinite;
 }
 
 @keyframes loading-flower-spin {
@@ -545,8 +546,6 @@ h3 { font-size: 1rem; font-weight: 650; line-height: 1.5; }
     min-height: 100dvh;
     background: #fff;
 }
-
-.loading-logo { filter: brightness(0.35); }
 
 .loading-percentage {
     position: absolute;

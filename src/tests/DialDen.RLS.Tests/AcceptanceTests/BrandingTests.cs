@@ -60,10 +60,10 @@ public class BrandingTests(TestHarness harness)
         await using var ui = await harness.For(ExternalSystems.Stubbed).ThroughUI();
 
         (await ui.ReadLoadingLogoPathBeforeBlazorStarts())
-            .ShouldBe("/branding/jardins-hsl-mark.svg");
+            .ShouldBe("/branding/LOGO_COTE_JARDINS_FLEUR_STANDARD.svg");
         (await ui.ReadLoadingLogoAnimationNameBeforeBlazorStarts()).ShouldBe("loading-flower-spin");
         (await ui.ReadLoadingScreenBackgroundColorBeforeBlazorStarts()).ShouldBe("rgb(255, 255, 255)");
-        (await ui.ReadLoadingLogoFilterBeforeBlazorStarts()).ShouldBe("brightness(0.35)");
+        (await ui.ReadLoadingLogoFilterBeforeBlazorStarts()).ShouldBe("none");
     }
 
     [Trait("Category", "Acceptance")]
