@@ -226,7 +226,7 @@ public sealed class ApplicationSubmissionVerification(
             var result = await driver.ListApplications(postingId);
             result.IsSuccess.ShouldBeTrue(result.IsFailure ? result.Error.ToString() : null);
             var current = result.Value.Single(item => item.Id == application.Id);
-            if (current.ExtractionStatus == "Completed" || elapsed.Elapsed >= TimeSpan.FromSeconds(30))
+            if (current.ExtractionStatus == "Completed" || elapsed.Elapsed >= TimeSpan.FromMinutes(6))
             {
                 current.ExtractionStatus.ShouldBe("Completed");
                 current.ExtractedEducation.ShouldNotBeNull().ShouldBe(expected);

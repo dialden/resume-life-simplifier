@@ -99,6 +99,55 @@ public class RealOllamaComparisonTests(TestHarness harness)
     [Trait("Category", "Acceptance")]
     [Trait("ExternalSystems", "Real")]
     [Theory, CombinatorialData]
+    public async Task ARecruitedCandidateWithOneEducationDateShowsItAsTheEndDate(
+        [CombinatorialValues(Channel.API)] Channel channel)
+    {
+        await harness.For(ExternalSystems.Real).Through(channel)
+            .Given().Posting().PublishedTo()
+            .When().ApplyToPosting().WithResume(Resumes.SingleColumn()
+                .AddSection("Formation", "Collège François-Xavier Garneau\nSoins infirmiers\n2021")
+                .As(ResumeFormat.Docx))
+            .Then().ShouldSucceed()
+                .And().ApplicationForPosting("posting")
+                    .EventuallyHasExtractedEducation(("Collège François-Xavier Garneau", "Soins infirmiers", null, "2021"));
+    }
+
+    [Trait("Category", "Acceptance")]
+    [Trait("ExternalSystems", "Real")]
+    [Theory, CombinatorialData]
+    public async Task ARecruitedCandidateWithAnEducationDateRangeShowsBothDates(
+        [CombinatorialValues(Channel.API)] Channel channel)
+    {
+        await harness.For(ExternalSystems.Real).Through(channel)
+            .Given().Posting().PublishedTo()
+            .When().ApplyToPosting().WithResume(Resumes.SingleColumn()
+                .AddSection("Formation", "Collège François-Xavier Garneau\nSoins infirmiers\n2018 - 2021")
+                .As(ResumeFormat.Docx))
+            .Then().ShouldSucceed()
+                .And().ApplicationForPosting("posting")
+                    .EventuallyHasExtractedEducation(("Collège François-Xavier Garneau", "Soins infirmiers", "2018", "2021"));
+    }
+
+    [Trait("Category", "Acceptance")]
+    [Trait("ExternalSystems", "Real")]
+    [Theory, CombinatorialData]
+    public async Task ARecruitedCandidateWithOngoingEducationShowsTheDateRange(
+        [CombinatorialValues(Channel.API)] Channel channel)
+    {
+        await harness.For(ExternalSystems.Real).Through(channel)
+            .Given().Posting().PublishedTo()
+            .When().ApplyToPosting().WithResume(Resumes.SingleColumn()
+                .AddSection("Formation", "Université Laval\nBaccalauréat en sciences infirmières\n2021 - maintenant")
+                .As(ResumeFormat.Docx))
+            .Then().ShouldSucceed()
+                .And().ApplicationForPosting("posting")
+                    .EventuallyHasExtractedEducation(
+                        ("Université Laval", "Baccalauréat en sciences infirmières", "2021", "maintenant"));
+    }
+
+    [Trait("Category", "Acceptance")]
+    [Trait("ExternalSystems", "Real")]
+    [Theory, CombinatorialData]
     public async Task CandidatesWithPerfectlyMatchingEducationQualify(
         [CombinatorialValues(Channel.API)] Channel channel,
         [CombinatorialValues(ResumeFormat.Docx)] ResumeFormat format)
@@ -167,8 +216,8 @@ public class RealOllamaComparisonTests(TestHarness harness)
             .Then().ShouldSucceed()
                 .And().ApplicationForPosting("posting")
                     .EventuallyHasExtractedEducation(
-                        ("Université Fédérale de Bahia, Brésil", "Maîtrise en Santé communautaire", "Novembre 2014", null),
-                        ("Université Fédérale de Bahia, Brésil", qualification, "Décembre 2004", null))
+                        ("Université Fédérale de Bahia, Brésil", "Maîtrise en Santé communautaire", null, "Novembre 2014"),
+                        ("Université Fédérale de Bahia, Brésil", qualification, null, "Décembre 2004"))
                     .EventuallyQualifiesWithEducationEvidenceFrom(qualification);
     }
 
@@ -264,8 +313,8 @@ public class RealOllamaComparisonTests(TestHarness harness)
             .Then().ShouldSucceed()
                 .And().ApplicationForPosting("posting")
                     .EventuallyHasExtractedEducation(
-                        ("Collège François-Xavier Garneau", qualification, "2021", null),
-                        ("École secondaire Donnacona", "diplôme d'études secondaires", "2017", null))
+                        ("Collège François-Xavier Garneau", qualification, null, "2021"),
+                        ("École secondaire Donnacona", "diplôme d'études secondaires", null, "2017"))
                     .EventuallyQualifiesWithEducationEvidenceFrom(qualification);
     }
 

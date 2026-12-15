@@ -114,6 +114,8 @@ If no requirements are specified, the candidate is ready without a comparison.
 Education or language requirements without valid résumé support are not met.
 Education assessments retain a validated text excerpt; language assessments instead
 link to the supporting extracted résumé entry, without returning a separate text excerpt.
+For each education entry, extraction treats a single stated date as the end date;
+a stated range retains both start and end dates, including ongoing end markers.
 The education comparison prompt asks Ollama to consider the institution and program
 together when a credential level is unstated, without assuming every college program
 is a DEC. It evaluates field equivalence by meaning, including synonyms, translations,

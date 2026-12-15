@@ -19,7 +19,7 @@ internal sealed class OllamaResumeInformationExtraction(
     private static readonly string[] ContactFields =
         ["name", "email", "phoneNumber", "postalAddress", "linkedInUrl"];
     private static readonly string[] EducationFields =
-        ["institution", "qualification", "startDate", "endDate"];
+        ["institution", "qualification", "dates"];
     private static readonly string[] LanguageFields = ["language", "proficiency", "skill"];
     private static readonly JsonElement ResponseSchema = CreateResponseSchema();
 
@@ -33,8 +33,12 @@ internal sealed class OllamaResumeInformationExtraction(
             items = new
             {
                 type = "object",
-                properties = EducationFields.ToDictionary(
-                    field => field, _ => new { type = new[] { "string", "null" } }),
+                properties = new
+                {
+                    institution = new { type = new[] { "string", "null" } },
+                    qualification = new { type = new[] { "string", "null" } },
+                    dates = new { type = "array", items = new { type = "string" }, maxItems = 2 }
+                },
                 required = EducationFields,
                 additionalProperties = false
             }
@@ -93,10 +97,18 @@ internal sealed class OllamaResumeInformationExtraction(
                     Extract the candidate's name, email, phoneNumber, postalAddress, linkedInUrl,
                     education history, and languages from the resume images attached to this prompt.
                     Include formal education and certifications, in document order. For each entry,
-                    extract institution, qualification, startDate and endDate. Include the degree,
+                    extract institution, qualification and dates. Include the degree,
                     certification and subject of study together in qualification, exactly as written.
                     If they appear separately, copy both in document order separated by a newline.
-                    Preserve dates as written, including incomplete or ongoing dates.
+                    For each education entry, return dates as an array of the date endpoints
+                    in document order. Use [] if no dates are specified, ["2021"] for a
+                    single date, ["2018","2021"] for "2018 - 2021", and
+                    ["2021","maintenant"] for "2021 - maintenant". Include ongoing ends
+                    such as "present" or "maintenant" as separate endpoints. Do not copy
+                    a whole range as one endpoint, duplicate a single date, infer missing
+                    dates, or associate dates from a different entry. Copy each complete
+                    endpoint verbatim, including the month when present: "Novembre 2014"
+                    must be ["Novembre 2014"], not ["2014"].
                     CRITICAL EXTRACTION RULES:
                     1. STRICT LITERALITY: Extract ONLY information that is explicitly written,
                        character-for-character, in the text of the resume images.
@@ -113,9 +125,10 @@ internal sealed class OllamaResumeInformationExtraction(
                     Do not infer proficiency from job titles, education, experience, or other context.
                     Return one JSON object with name, email, phoneNumber, postalAddress, linkedInUrl,
                     education and languages. Education must be an array of objects with institution,
-                    qualification, startDate and endDate; languages must be an array of objects with
+                    qualification and dates; languages must be an array of objects with
                     language, proficiency and skill. Use an empty array when none is found.
-                    All other values must be strings or null. Use null for missing or unreadable information.
+                    Each dates value must be an array of zero, one or two strings; other values
+                    must be strings or null. Use null for missing or unreadable information.
                     Do not include explanations, markdown, or additional fields.
                     """ + "\n\nThese are all resume pages, in document order.",
                     images.Select(Convert.ToBase64String).ToArray())
@@ -202,10 +215,24 @@ internal sealed class OllamaResumeInformationExtraction(
             foreach (var entry in education.EnumerateArray())
             {
                 ValidateFields(entry, EducationFields);
-                var fields = EducationFields.Select(field => ReadText(entry, field)).ToArray();
-                if (fields.All(string.IsNullOrEmpty))
+                var institution = ReadText(entry, "institution");
+                var qualification = ReadText(entry, "qualification");
+                var datesValue = entry.GetProperty("dates");
+                if (datesValue.ValueKind != JsonValueKind.Array || datesValue.GetArrayLength() > 2)
+                    throw new InvalidDataException("The resume analysis response contains invalid education dates.");
+                var dates = datesValue.EnumerateArray().Select(value =>
+                {
+                    if (value.ValueKind != JsonValueKind.String)
+                        throw new InvalidDataException("The resume analysis response contains an invalid education date.");
+                    var date = value.GetString()?.Trim();
+                    if (string.IsNullOrEmpty(date) || date.Length > 2000)
+                        throw new InvalidDataException("The resume analysis response contains an invalid education date.");
+                    return date;
+                }).ToArray();
+                if (institution is null && qualification is null && dates.Length == 0)
                     throw new InvalidDataException("The resume analysis response contains an empty education entry.");
-                entries.Add(new ExtractedEducation(fields[0], fields[1], fields[2], fields[3]));
+                entries.Add(new ExtractedEducation(institution, qualification,
+                    dates.Length == 2 ? dates[0] : null, dates.Length > 0 ? dates[^1] : null));
             }
             var languagesValue = root.GetProperty("languages");
             if (languagesValue.ValueKind != JsonValueKind.Array)

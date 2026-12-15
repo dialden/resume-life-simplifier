@@ -154,7 +154,14 @@ public sealed class WireMockResumeAnalysisDriver(
         {
             ["name"] = contacts.Name, ["email"] = contacts.Email, ["phoneNumber"] = contacts.PhoneNumber,
             ["postalAddress"] = contacts.PostalAddress, ["linkedInUrl"] = contacts.LinkedInUrl,
-            ["education"] = education,
+            ["education"] = education is IReadOnlyList<ExtractedEducation> extractedEducation
+                ? extractedEducation.Select(entry => new
+                {
+                    entry.Institution,
+                    entry.Qualification,
+                    dates = new[] { entry.StartDate, entry.EndDate }.Where(date => date is not null).ToArray()
+                }).ToArray()
+                : education,
             ["languages"] = (languages ?? Array.Empty<ExtractedLanguage>())
                 .Select(language => new { language.Language, language.Proficiency, language.Skill }).ToArray()
         };
